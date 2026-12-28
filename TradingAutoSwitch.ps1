@@ -9,7 +9,7 @@ $ConfigPath = Join-Path $AppDir 'config.json'
 $LogPath = Join-Path $AppDir 'log.txt'
 $TaskOpen = 'C哥交易程式-開機自動開啟'
 $TaskClose = 'C哥交易程式-定時關閉'
-$TaskPeriodic = 'C哥交易程式-定期開啟檢查'
+$TaskPeriodic = 'C哥交易程式-定時開啟'
 $TaskGui = 'C哥交易程式-開啟介面'
 
 Add-Type -AssemblyName System.Windows.Forms
@@ -154,7 +154,8 @@ function Get-DefaultConfig {
         prewarm = $false
         mcExe = 'C:\Program Files\TS Support\MultiCharts64\MultiCharts64.exe'
         startupDelaySec = 60
-        periodicMinutes = 30
+        openTime = '08:20'
+        openDays = '1,2,3,4,5'
         closeTime = '14:30'
         closeDays = '1,2,3,4,5,6,0'
         rebootAfterClose = $false
@@ -656,12 +657,18 @@ function Add-StartupTask($cfg) {
 }
 
 function Add-PeriodicTask($cfg) {
-    $mins = [int]$cfg.periodicMinutes
-    if ($mins -lt 1) { $mins = 30 }
     $script = Join-Path $AppDir 'TradingAutoSwitch.ps1'
-    $boundary = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ss')
-    Register-TaskCompat $TaskPeriodic ('-ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $script + '" -Mode Open') 'Periodic' $boundary $mins 0
-    Write-Log "已加入定期開啟檢查：每 $mins 分鐘檢查一次，已開啟的程式會跳過，沒開的自動開啟。"
+    $boundary = (Get-Date -Format 'yyyy-MM-dd') + 'T' + $cfg.openTime + ':00'
+    $days = @()
+    if ($cfg.openDays) { $days = @([string]$cfg.openDays -split ',' | Where-Object { $_ -ne '' }) }
+    if ($days.Count -eq 0 -or $days.Count -ge 7) {
+        Register-TaskCompat $TaskPeriodic ('-ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $script + '" -Mode Open') 'Daily' $boundary 0 0
+    } else {
+        $mask = 0
+        foreach ($d in $days) { $mask = $mask -bor [int][Math]::Pow(2, [int]$d) }
+        Register-TaskCompat $TaskPeriodic ('-ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $script + '" -Mode Open') 'Weekly' $boundary 0 $mask
+    }
+    Write-Log "已加入定時開啟：$($cfg.openTime)（星期設定：$($cfg.openDays)，0=日 6=六），程式已開會跳過、沒開才開。"
 }
 
 function Add-CloseTask($cfg) {
@@ -782,14 +789,18 @@ Add-HeaderIcon 'icon_fb.png' 842 'https://www.facebook.com/cf995cf995' 'Facebook
 Add-HeaderIcon 'icon_line.png' 896 'https://lin.ee/RhE1c5C' '@cf995'
 
 # ---------- 版本與更新（v1 起，GitHub 公開 repo 提供 version.json 與更新檔） ----------
-$AppVersion = 'v4'
-$AppVersionNum = 4
+$AppVersion = 'v5'
+$AppVersionNum = 5
 $UpdateBase = 'https://raw.githubusercontent.com/softpoal/-cf995-trading-autoswitch/main'
 $script:RemoteInfo = $null
 $EmbeddedChangelog = @(
+    'v5　2026-12-28',
+    '・定時開啟改為固定時間：預設週一～週五 08:20',
+    '・新增使用說明書 PDF（圖文說明）',
+    '・設定頁面加上捲軸，視窗太長可捲動',
+    '',
     'v4　2026-12-28',
-    '・新增定期開啟檢查：每隔設定分鐘檢查，程式沒開才開、已開跳過',
-    '・開機自動開啟與定期檢查分開加入／移除',
+    '・定期開啟檢查',
     '',
     'v3　2026-12-28',
     '・第一次安裝完成建立桌面捷徑後，自動開啟程式',
@@ -1076,6 +1087,7 @@ $form.Controls.Add($tabs)
 $tab1 = New-Object System.Windows.Forms.TabPage
 $tab1.Text = '① 程式設定'
 $tab1.BackColor = $LightBg
+$tab1.AutoScroll = $true
 $tabs.TabPages.Add($tab1)
 
 $grid = New-Object System.Windows.Forms.DataGridView
@@ -1226,6 +1238,7 @@ $optPanel.Controls.Add($numFinal)
 $tab2 = New-Object System.Windows.Forms.TabPage
 $tab2.Text = '② 開機／定時'
 $tab2.BackColor = $LightBg
+$tab2.AutoScroll = $true
 $tabs.TabPages.Add($tab2)
 
 $y = 24
@@ -1257,27 +1270,47 @@ $lblStartStatus.Location = New-Object System.Drawing.Point(432, ($y + 6)); $lblS
 $tab2.Controls.Add($lblStartStatus); $y += 64
 
 $lblPeriodic = New-Object System.Windows.Forms.Label
-$lblPeriodic.Text = '定期開啟檢查（程式沒開才開，已開跳過）'
+$lblPeriodic.Text = '定時開啟程式（固定時間檢查，沒開才開）'
 $lblPeriodic.Font = New-Object System.Drawing.Font('Microsoft JhengHei UI', 13, [System.Drawing.FontStyle]::Bold)
 $lblPeriodic.ForeColor = $RoyalBlue
 $lblPeriodic.Location = New-Object System.Drawing.Point(24, $y); $lblPeriodic.AutoSize = $true
 $tab2.Controls.Add($lblPeriodic); $y += 40
 
-$lblPeriodicMin = New-Object System.Windows.Forms.Label
-$lblPeriodicMin.Text = '每隔（分鐘）：'
-$lblPeriodicMin.Location = New-Object System.Drawing.Point(24, $y); $lblPeriodicMin.AutoSize = $true
-$tab2.Controls.Add($lblPeriodicMin)
-$numPeriodic = New-Object System.Windows.Forms.NumericUpDown
-$numPeriodic.Minimum = 1; $numPeriodic.Maximum = 1440
-$pm = 30; if ($cfg.periodicMinutes) { $pm = [int]$cfg.periodicMinutes }
-$numPeriodic.Value = [Math]::Max(1, [Math]::Min(1440, $pm))
-$numPeriodic.Location = New-Object System.Drawing.Point(180, ($y - 3)); $numPeriodic.Width = 90
-$tab2.Controls.Add($numPeriodic); $y += 44
+$lblOpenTime = New-Object System.Windows.Forms.Label
+$lblOpenTime.Text = '開啟時間（HH:mm）：'
+$lblOpenTime.Location = New-Object System.Drawing.Point(24, $y); $lblOpenTime.AutoSize = $true
+$tab2.Controls.Add($lblOpenTime)
+$txtOpenTime = New-Object System.Windows.Forms.TextBox
+$txtOpenTime.Text = '08:20'
+if ($cfg.openTime) { $txtOpenTime.Text = $cfg.openTime }
+$txtOpenTime.Location = New-Object System.Drawing.Point(230, ($y - 3)); $txtOpenTime.Width = 90
+$tab2.Controls.Add($txtOpenTime); $y += 40
 
-$btnAddPeriodic = New-Button '一鍵加入定期檢查' 190
+$lblOpenDays = New-Object System.Windows.Forms.Label
+$lblOpenDays.Text = '開啟星期：'
+$lblOpenDays.Location = New-Object System.Drawing.Point(24, $y); $lblOpenDays.AutoSize = $true
+$tab2.Controls.Add($lblOpenDays)
+$dayNames = @('一','二','三','四','五','六','日')
+$dayValues = @(1,2,3,4,5,6,0)
+$script:chkOpenDays = @()
+$selOpenDays = @('1','2','3','4','5')
+if ($cfg.openDays) { $selOpenDays = @([string]$cfg.openDays -split ',') }
+for ($di = 0; $di -lt 7; $di++) {
+    $chk = New-Object System.Windows.Forms.CheckBox
+    $chk.Text = '週' + $dayNames[$di]
+    $chk.Tag = $dayValues[$di]
+    $chk.Checked = (@($selOpenDays | Where-Object { $_ -eq [string]$dayValues[$di] }).Count -gt 0)
+    $chk.Location = New-Object System.Drawing.Point((110 + $di * 70), $y)
+    $chk.AutoSize = $true
+    $tab2.Controls.Add($chk)
+    $script:chkOpenDays += $chk
+}
+$y += 44
+
+$btnAddPeriodic = New-Button '一鍵加入定時開啟' 190
 $btnAddPeriodic.Location = New-Object System.Drawing.Point(24, $y)
 $tab2.Controls.Add($btnAddPeriodic)
-$btnRemovePeriodic = New-Button '移除定期檢查' 190
+$btnRemovePeriodic = New-Button '移除定時開啟' 190
 $btnRemovePeriodic.Location = New-Object System.Drawing.Point(228, $y)
 $tab2.Controls.Add($btnRemovePeriodic)
 $lblPeriodicStatus = New-Object System.Windows.Forms.Label
@@ -1399,7 +1432,8 @@ function Read-ConfigFromUI {
         prewarm = $chkPrewarm.Checked
         mcExe = $txtMcExe.Text
         startupDelaySec = [int]$numDelay.Value
-        periodicMinutes = [int]$numPeriodic.Value
+        openTime = $txtOpenTime.Text
+        openDays = ((@($script:chkOpenDays | Where-Object { $_.Checked } | ForEach-Object { [string]$_.Tag })) -join ',')
         closeTime = $txtCloseTime.Text
         closeDays = ((@($script:chkDays | Where-Object { $_.Checked } | ForEach-Object { [string]$_.Tag })) -join ',')
         rebootAfterClose = $chkReboot.Checked
@@ -1487,11 +1521,11 @@ $btnRemoveStart.Add_Click({
 $btnAddPeriodic.Add_Click({
     $c = Read-ConfigFromUI
     Save-Config $c
-    try { Add-PeriodicTask $c } catch { Write-Log "加入定期檢查失敗：$($_.Exception.Message)" }
+    try { Add-PeriodicTask $c } catch { Write-Log "加入定時開啟失敗：$($_.Exception.Message)" }
     Refresh-TaskStatus
 })
 $btnRemovePeriodic.Add_Click({
-    $r = [System.Windows.Forms.MessageBox]::Show('確定移除定期開啟檢查？設定會保留，之後可再加入。', '確認移除', 'YesNo')
+    $r = [System.Windows.Forms.MessageBox]::Show('確定移除定時開啟？設定會保留，之後可再加入。', '確認移除', 'YesNo')
     if ($r -eq 'Yes') { Remove-TaskByName $TaskPeriodic; Refresh-TaskStatus }
 })
 $btnAddClose.Add_Click({
