@@ -786,7 +786,7 @@ function Get-RemoteVersionInfo {
     $wc = New-Object System.Net.WebClient
     $wc.Encoding = [System.Text.Encoding]::UTF8
     $wc.Headers.Add('User-Agent', 'CF995-TradingAutoSwitch')
-    $json = $wc.DownloadString($UpdateBase + '/version.json')
+    $json = $wc.DownloadString($UpdateBase + '/version.json?t=' + (Get-Date -Format 'yyyyMMddHHmmss'))
     return (ConvertFrom-JsonCompat $json)
 }
 
@@ -816,7 +816,7 @@ function Invoke-OneClickUpdate($info, $statusLabel) {
             $b64text = $wc.DownloadString($dlBase + '/' + $f.b64)
             [System.IO.File]::WriteAllBytes($dest, [Convert]::FromBase64String($b64text))
         } else {
-            $wc.DownloadFile($dlBase + '/' + $f.name, $dest)
+            $wc.DownloadFile($dlBase + '/' + $f.name + '?t=' + (Get-Date -Format 'yyyyMMddHHmmss'), $dest)
         }
         if ((Get-FileSha256 $dest) -ne ([string]$f.sha256).ToLower()) {
             throw ('檔案校驗失敗：' + $f.name)
@@ -1013,7 +1013,7 @@ function Show-Changelog {
                 $wc2 = New-Object System.Net.WebClient
                 $wc2.Encoding = [System.Text.Encoding]::UTF8
                 $wc2.Headers.Add('User-Agent', 'CF995-TradingAutoSwitch')
-                $selInfo = ConvertFrom-JsonCompat ($wc2.DownloadString($UpdateBase + '/versions/' + $sel + '/version.json'))
+                $selInfo = ConvertFrom-JsonCompat ($wc2.DownloadString($UpdateBase + '/versions/' + $sel + '/version.json?t=' + (Get-Date -Format 'yyyyMMddHHmmss')))
                 $script:RemoteInfo = $selInfo
             } catch {
                 $status.Text = '選取的版本無法下載：' + $_.Exception.Message
