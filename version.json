@@ -5,12 +5,13 @@
   "notes": [
     "第一次執行自動在桌面建立捷徑，圖示使用商標電腦圖示",
     "安裝（產生執行檔）完成後視窗自動關閉，顯示安裝完成訊息",
-    "桌面捷徑改指向執行檔，圖示正確顯示"
+    "桌面捷徑改指向執行檔，圖示正確顯示",
+    "每次開啟自動檢查更新，有新版本會跳提示"
   ],
   "files": [
     {
       "name": "TradingAutoSwitch.ps1",
-      "sha256": "4c4e3ee12275bdc4746b7f592943afefd5b529407b5d5addaa556ecceca22826"
+      "sha256": "52b392ba79d1fe90d1d8c646bdf224ce79865d2d1a06fe6212b490774de97180"
     },
     {
       "name": "Start.bat",
@@ -31,31 +32,6 @@
     {
       "name": "BuildExe.bat",
       "sha256": "e273f8dab88c627343c1ca73b9ea32e3580256d196bd9b1fb9af359c8c268c13"
-    },
-    {
-      "name": "logo.png",
-      "b64": "logo.png.b64",
-      "sha256": "5539b86e9f3530a232831845429d8ccb664163eb4e45da36adcc733397ac9213"
-    },
-    {
-      "name": "app.ico",
-      "b64": "app.ico.b64",
-      "sha256": "41f3812e48373be40fbfc320196eb2424a6450c4615a76d2d3bc3fccd0b33df7"
-    },
-    {
-      "name": "icon_web.png",
-      "b64": "icon_web.png.b64",
-      "sha256": "f689065db693126b8abe0760efd969e898084d689c13a660144c069a8da33364"
-    },
-    {
-      "name": "icon_fb.png",
-      "b64": "icon_fb.png.b64",
-      "sha256": "70c3add600224bd6a7cc50acaa334d632cc16c394f2d51d36be2dc92e18ee3b2"
-    },
-    {
-      "name": "icon_line.png",
-      "b64": "icon_line.png.b64",
-      "sha256": "354b596d126dcf13d8f7dde38c66330b172b2b205d2b5d8745da345d68725706"
     }
   ],
   "history": [
@@ -66,7 +42,8 @@
       "notes": [
         "第一次執行自動在桌面建立捷徑，圖示使用商標電腦圖示",
         "安裝（產生執行檔）完成後視窗自動關閉，顯示安裝完成訊息",
-        "桌面捷徑改指向執行檔，圖示正確顯示"
+        "桌面捷徑改指向執行檔，圖示正確顯示",
+        "每次開啟自動檢查更新，有新版本會跳提示"
       ]
     },
     {

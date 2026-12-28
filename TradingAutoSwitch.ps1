@@ -774,6 +774,7 @@ $EmbeddedChangelog = @(
     '・第一次執行自動在桌面建立捷徑，圖示使用商標電腦圖示',
     '・安裝（產生執行檔）完成後視窗自動關閉，顯示安裝完成訊息',
     '・桌面捷徑改指向執行檔，圖示正確顯示',
+    '・每次開啟自動檢查更新，有新版本會跳提示',
     '',
     'v1　2026-12-28',
     '・正式版 v1：開啟／關閉邏輯定版',
@@ -825,11 +826,26 @@ function Invoke-OneClickUpdate($info, $statusLabel) {
         $cur = Join-Path $AppDir $f.name
         if (Test-Path -LiteralPath $cur) { Copy-Item -LiteralPath $cur -Destination (Join-Path $backupDir $f.name) -Force }
     }
-    foreach ($f in @($info.files)) {
-        Copy-Item -LiteralPath (Join-Path $tmpDir $f.name) -Destination (Join-Path $AppDir $f.name) -Force
-    }
-    Remove-Item -LiteralPath $tmpDir -Recurse -Force
-    Write-Log ('已更新到 ' + $info.version + '，舊版備份在 ' + $backupDir)
+    # 由外部程序等本程式關閉後再覆蓋，避免圖示等檔案被占用無法更新
+    $applyPath = Join-Path $tmpDir 'apply_update.ps1'
+    $applyLines = @(
+        'param([int]$WaitPid, [string]$AppDir, [string]$TmpDir)',
+        'try { Wait-Process -Id $WaitPid -Timeout 30 -ErrorAction SilentlyContinue } catch {}',
+        'Start-Sleep -Seconds 1',
+        'foreach ($file in (Get-ChildItem -LiteralPath $TmpDir)) {',
+        '    if ($file.Name -eq ''apply_update.ps1'') { continue }',
+        '    Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $AppDir $file.Name) -Force',
+        '}',
+        '$ps = Join-Path $env:SystemRoot ''System32\WindowsPowerShell\v1.0\powershell.exe''',
+        '$scriptPath = Join-Path $AppDir ''TradingAutoSwitch.ps1''',
+        'Start-Process -FilePath $ps -ArgumentList (''-STA -ExecutionPolicy Bypass -File "'' + $scriptPath + ''" -Mode GUI'') -WorkingDirectory $AppDir',
+        'Remove-Item -LiteralPath $TmpDir -Recurse -Force -ErrorAction SilentlyContinue'
+    )
+    [System.IO.File]::WriteAllLines($applyPath, $applyLines, (New-Object System.Text.UTF8Encoding($true)))
+    $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $applyArgs = '-STA -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $applyPath + '" -WaitPid ' + $PID + ' -AppDir "' + $AppDir + '" -TmpDir "' + $tmpDir + '"'
+    Start-Process -FilePath $psExe -ArgumentList $applyArgs -WorkingDirectory $AppDir -WindowStyle Hidden
+    Write-Log ('已下載更新 ' + $info.version + '，重開後套用，舊版備份在 ' + $backupDir)
 }
 
 function Show-Changelog {
@@ -916,12 +932,9 @@ function Show-Changelog {
         $btnCheck.Enabled = $false; $btnUpdate.Enabled = $false
         try {
             Invoke-OneClickUpdate $script:RemoteInfo $status
-            $status.Text = '更新完成，程式即將重開...'
+            $status.Text = '更新下載完成，程式即將重開套用...'
             [System.Windows.Forms.Application]::DoEvents()
             Start-Sleep -Seconds 1
-            $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-            $scriptPath = Join-Path $AppDir 'TradingAutoSwitch.ps1'
-            Start-Process -FilePath $ps -ArgumentList ('-STA -ExecutionPolicy Bypass -File "' + $scriptPath + '" -Mode GUI') -WorkingDirectory $AppDir
             $dlg.Close()
             $form.Close()
         } catch {
@@ -1330,4 +1343,22 @@ $btnRemoveClose.Add_Click({
 
 Refresh-TaskStatus
 Write-Log '程式已開啟。第一次使用：確認路徑後按「儲存設定」，先手動試跑一鍵開啟／關閉，再加入開機工作。'
+$form.Add_Shown({
+    $timer = New-Object System.Windows.Forms.Timer
+    $timer.Interval = 1200
+    $timer.Add_Tick({
+        $timer.Stop()
+        try {
+            $info = Get-RemoteVersionInfo
+            if ([int]$info.versionNum -gt $AppVersionNum) {
+                $script:RemoteInfo = $info
+                $r = [System.Windows.Forms.MessageBox]::Show(('有新版本 ' + $info.version + '（目前 ' + $AppVersion + '），是否現在更新？'), 'C哥交易程式自動開關 - 更新提示', 'YesNo')
+                if ($r -eq 'Yes') { Show-Changelog }
+            }
+        } catch {
+            Write-Log ('自動檢查更新失敗：' + $_.Exception.Message)
+        }
+    })
+    $timer.Start()
+})
 [void]$form.ShowDialog()
