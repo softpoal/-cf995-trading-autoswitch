@@ -1,0 +1,77 @@
+{
+  "version": "v1",
+  "versionNum": 1,
+  "date": "2026-12-28",
+  "notes": [
+    "正式版 v1：開啟／關閉邏輯定版",
+    "Touchance 改用官方 StopTCore 關閉，保留確定視窗雙重驗證",
+    "頁首新增官網／Facebook／LINE 連結圖示，滑鼠移過去半浮提示",
+    "右下角顯示版本，點開可看更新紀錄、檢查更新、一鍵更新",
+    "附 BuildExe.bat，可產生執行檔 TradingAutoSwitch.exe"
+  ],
+  "files": [
+    {
+      "name": "TradingAutoSwitch.ps1",
+      "sha256": "f8c32587228d963d9f3f4cc8c1d1c1d71316d3cf7ccaf0dacc39eed6b715aeee"
+    },
+    {
+      "name": "Start.bat",
+      "sha256": "59ee15f7bdfdd990bdfffe249b5abb1957eb577b8793c3c9b500f81a1a8ac149"
+    },
+    {
+      "name": "README.txt",
+      "sha256": "ade3b0acd38e309e1f8a9bc3504e2e2f765aed17dfba192b2eb43ce007c672be"
+    },
+    {
+      "name": "Launcher.cs",
+      "sha256": "8a37bb1247daa25d7c36bc14ce7f3550e14f73a3b4f70ca81700bae6c7c59033"
+    },
+    {
+      "name": "app.manifest",
+      "sha256": "6e8b32fd16f69d9be624c692d4ef01beb8b1dfdedb6daf3dd81d5d12af965096"
+    },
+    {
+      "name": "BuildExe.bat",
+      "sha256": "81f1262a130a5d955081b51bfed141527f7c7895100755c23c6f7b8850f8cff0"
+    },
+    {
+      "name": "logo.png",
+      "b64": "logo.png.b64",
+      "sha256": "5539b86e9f3530a232831845429d8ccb664163eb4e45da36adcc733397ac9213"
+    },
+    {
+      "name": "app.ico",
+      "b64": "app.ico.b64",
+      "sha256": "41f3812e48373be40fbfc320196eb2424a6450c4615a76d2d3bc3fccd0b33df7"
+    },
+    {
+      "name": "icon_web.png",
+      "b64": "icon_web.png.b64",
+      "sha256": "f689065db693126b8abe0760efd969e898084d689c13a660144c069a8da33364"
+    },
+    {
+      "name": "icon_fb.png",
+      "b64": "icon_fb.png.b64",
+      "sha256": "70c3add600224bd6a7cc50acaa334d632cc16c394f2d51d36be2dc92e18ee3b2"
+    },
+    {
+      "name": "icon_line.png",
+      "b64": "icon_line.png.b64",
+      "sha256": "354b596d126dcf13d8f7dde38c66330b172b2b205d2b5d8745da345d68725706"
+    }
+  ],
+  "history": [
+    {
+      "version": "v1",
+      "versionNum": 1,
+      "date": "2026-12-28",
+      "notes": [
+        "正式版 v1：開啟／關閉邏輯定版",
+        "Touchance 改用官方 StopTCore 關閉，保留確定視窗雙重驗證",
+        "頁首新增官網／Facebook／LINE 連結圖示，滑鼠移過去半浮提示",
+        "右下角顯示版本，點開可看更新紀錄、檢查更新、一鍵更新",
+        "附 BuildExe.bat，可產生執行檔 TradingAutoSwitch.exe"
+      ]
+    }
+  ]
+}
