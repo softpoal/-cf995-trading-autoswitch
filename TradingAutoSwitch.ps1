@@ -942,6 +942,7 @@ function Show-Changelog {
             Start-Sleep -Seconds 1
             $dlg.Close()
             $form.Close()
+            [System.Environment]::Exit(0)
         } catch {
             $status.Text = '更新失敗：' + $_.Exception.Message
             Write-Log ('一鍵更新失敗：' + $_.Exception.Message)
