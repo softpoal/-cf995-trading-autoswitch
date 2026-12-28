@@ -23,11 +23,11 @@
     },
     {
       "name": "Launcher.cs",
-      "sha256": "8a37bb1247daa25d7c36bc14ce7f3550e14f73a3b4f70ca81700bae6c7c59033"
+      "sha256": "a7c9654faaa4d2d03a81016a584a868506adfdce1efa8b27cd35a6280d19b9fa"
     },
     {
       "name": "app.manifest",
-      "sha256": "6e8b32fd16f69d9be624c692d4ef01beb8b1dfdedb6daf3dd81d5d12af965096"
+      "sha256": "cfbec1fa032782410c2411239fe7b8f0d688fc4c88b453bd697acdeba09ff1da"
     },
     {
       "name": "BuildExe.bat",
