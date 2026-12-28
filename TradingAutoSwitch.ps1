@@ -808,7 +808,9 @@ function Invoke-OneClickUpdate($info, $statusLabel) {
     try { [Net.ServicePointManager]::SecurityProtocol = [Enum]::ToObject([Net.SecurityProtocolType], 3072) } catch {}
     $wc = New-Object System.Net.WebClient
     $wc.Headers.Add('User-Agent', 'CF995-TradingAutoSwitch')
+    Write-Log ('開始下載更新 ' + $info.version)
     foreach ($f in @($info.files)) {
+        Write-Log ('下載更新檔：' + $f.name)
         $statusLabel.Text = '下載中：' + $f.name
         [System.Windows.Forms.Application]::DoEvents()
         $dest = Join-Path $tmpDir $f.name
@@ -940,11 +942,12 @@ function Show-Changelog {
             $dlg.Close()
             $form.Close()
         } catch {
-            $status.Text = '更新失敗，舊版未被更動。'
+            $status.Text = '更新失敗：' + $_.Exception.Message
             Write-Log ('一鍵更新失敗：' + $_.Exception.Message)
             $btnCheck.Enabled = $true; $btnUpdate.Enabled = $true
         }
     })
+    $dlg.Add_Shown({ $btnCheck.PerformClick() })
     [void]$dlg.ShowDialog()
 }
 
@@ -1315,7 +1318,7 @@ $lblVersion.LinkColor = $RoyalBlue
 $lblVersion.ActiveLinkColor = $Teal
 $lblVersion.VisitedLinkColor = $RoyalBlue
 $lblVersion.AutoSize = $true
-$lblVersion.Location = New-Object System.Drawing.Point(892, 24)
+$lblVersion.Location = New-Object System.Drawing.Point(812, 24)
 $lblVersion.Anchor = [System.Windows.Forms.AnchorStyles]::Bottom -bor [System.Windows.Forms.AnchorStyles]::Right
 $lblVersion.Cursor = [System.Windows.Forms.Cursors]::Hand
 $tip.SetToolTip($lblVersion, '更新紀錄／檢查更新')
@@ -1352,10 +1355,13 @@ $form.Add_Shown({
         $script:UpdateTimer.Stop()
         try {
             $info = Get-RemoteVersionInfo
+            $script:RemoteInfo = $info
             if ([int]$info.versionNum -gt $AppVersionNum) {
-                $script:RemoteInfo = $info
-                $r = [System.Windows.Forms.MessageBox]::Show(('有新版本 ' + $info.version + '（目前 ' + $AppVersion + '），是否現在更新？'), 'C哥交易程式自動開關 - 更新提示', 'YesNo')
-                if ($r -eq 'Yes') { Show-Changelog }
+                $lblVersion.Text = $AppVersion + '（有新版 ' + $info.version + '）'
+                $lblVersion.LinkColor = [System.Drawing.Color]::FromArgb(200, 40, 40)
+                $lblVersion.VisitedLinkColor = [System.Drawing.Color]::FromArgb(200, 40, 40)
+                $tip.SetToolTip($lblVersion, ('有新版本 ' + $info.version + '，點開看更新紀錄'))
+                Write-Log ('檢查到新版本 ' + $info.version)
             }
         } catch {
             Write-Log ('自動檢查更新失敗：' + $_.Exception.Message)
