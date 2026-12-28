@@ -207,7 +207,7 @@ function Ensure-DesktopShortcut {
         else { $sc.IconLocation = (Join-Path $AppDir 'app.ico') + ',0' }
         $sc.Description = 'C哥的程式交易 - 交易程式自動開關'
         $sc.Save()
-        Write-Log '桌面捷徑已設定（之後開啟不再跳管理員詢問）。'
+        Write-Log ('桌面捷徑已設定：' + $sc.TargetPath + ' 圖示：' + $sc.IconLocation)
     } catch {
         Write-Log "建立桌面捷徑失敗：$($_.Exception.Message)"
     }
@@ -823,6 +823,7 @@ function Invoke-OneClickUpdate($info, $statusLabel) {
         if ((Get-FileSha256 $dest) -ne ([string]$f.sha256).ToLower()) {
             throw ('檔案校驗失敗：' + $f.name)
         }
+        Write-Log ('更新檔下載完成：' + $f.name)
     }
     $backupDir = Join-Path $AppDir ('backup_' + (Get-Date -Format 'yyyyMMddHHmmss'))
     [void](New-Item -ItemType Directory -Path $backupDir)
@@ -1317,9 +1318,10 @@ $lblVersion.Font = New-Object System.Drawing.Font('Microsoft JhengHei UI', 11, [
 $lblVersion.LinkColor = $RoyalBlue
 $lblVersion.ActiveLinkColor = $Teal
 $lblVersion.VisitedLinkColor = $RoyalBlue
-$lblVersion.AutoSize = $true
-$lblVersion.Location = New-Object System.Drawing.Point(812, 24)
-$lblVersion.Anchor = [System.Windows.Forms.AnchorStyles]::Bottom -bor [System.Windows.Forms.AnchorStyles]::Right
+$lblVersion.AutoSize = $false
+$lblVersion.Size = New-Object System.Drawing.Size(140, 28)
+$lblVersion.TextAlign = 'MiddleRight'
+$lblVersion.Location = New-Object System.Drawing.Point(812, 20)
 $lblVersion.Cursor = [System.Windows.Forms.Cursors]::Hand
 $tip.SetToolTip($lblVersion, '更新紀錄／檢查更新')
 $lblVersion.Add_Click({ Show-Changelog })
