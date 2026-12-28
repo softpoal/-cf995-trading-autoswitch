@@ -191,6 +191,7 @@ function Ensure-DesktopShortcut {
         }
         $desktop = [Environment]::GetFolderPath('Desktop')
         $lnk = Join-Path $desktop 'C哥交易程式自動開關.lnk'
+        if (Test-Path -LiteralPath $lnk) { Remove-Item -LiteralPath $lnk -Force }
         $ws = New-Object -ComObject WScript.Shell
         $sc = $ws.CreateShortcut($lnk)
         $exePath = Join-Path $AppDir 'TradingAutoSwitch.exe'
@@ -202,7 +203,8 @@ function Ensure-DesktopShortcut {
             $sc.Arguments = '/Run /TN "' + $TaskGui + '"'
         }
         $sc.WorkingDirectory = $AppDir
-        $sc.IconLocation = (Join-Path $AppDir 'app.ico') + ',0'
+        if (Test-Path -LiteralPath $exePath) { $sc.IconLocation = $exePath + ',0' }
+        else { $sc.IconLocation = (Join-Path $AppDir 'app.ico') + ',0' }
         $sc.Description = 'C哥的程式交易 - 交易程式自動開關'
         $sc.Save()
         Write-Log '桌面捷徑已設定（之後開啟不再跳管理員詢問）。'
