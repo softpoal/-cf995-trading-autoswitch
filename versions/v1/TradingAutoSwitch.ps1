@@ -9,6 +9,7 @@ $ConfigPath = Join-Path $AppDir 'config.json'
 $LogPath = Join-Path $AppDir 'log.txt'
 $TaskOpen = 'C哥交易程式-開機自動開啟'
 $TaskClose = 'C哥交易程式-定時關閉'
+$TaskPeriodic = 'C哥交易程式-定期開啟檢查'
 $TaskGui = 'C哥交易程式-開啟介面'
 
 Add-Type -AssemblyName System.Windows.Forms
@@ -77,7 +78,11 @@ function Register-TaskCompat([string]$name, [string]$arguments, [string]$trigger
     if ($startBoundary) { $trig.StartBoundary = $startBoundary }
     if ($triggerKind -eq 'Daily') { $trig.DaysInterval = 1 }
     if ($triggerKind -eq 'Weekly') { $trig.WeeksInterval = 1; $trig.DaysOfWeek = $daysMask }
-    if ($delaySec -gt 0) { $trig.Delay = 'PT' + $delaySec + 'S' }
+    if ($triggerKind -eq 'Periodic') {
+        $trig.Repetition.Interval = 'PT' + $delaySec + 'M'
+        $trig.Repetition.Duration = 'P3650D'
+        $trig.Repetition.StopAtDurationEnd = $false
+    } elseif ($delaySec -gt 0) { $trig.Delay = 'PT' + $delaySec + 'S' }
     $action = $task.Actions.Create(0)
     $action.Path = $ps
     $action.Arguments = $arguments
@@ -149,6 +154,7 @@ function Get-DefaultConfig {
         prewarm = $false
         mcExe = 'C:\Program Files\TS Support\MultiCharts64\MultiCharts64.exe'
         startupDelaySec = 60
+        periodicMinutes = 30
         closeTime = '14:30'
         closeDays = '1,2,3,4,5,6,0'
         rebootAfterClose = $false
@@ -649,6 +655,15 @@ function Add-StartupTask($cfg) {
     Write-Log "已加入開機工作：登入後延遲 $delay 秒自動開啟。"
 }
 
+function Add-PeriodicTask($cfg) {
+    $mins = [int]$cfg.periodicMinutes
+    if ($mins -lt 1) { $mins = 30 }
+    $script = Join-Path $AppDir 'TradingAutoSwitch.ps1'
+    $boundary = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ss')
+    Register-TaskCompat $TaskPeriodic ('-ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $script + '" -Mode Open') 'Periodic' $boundary $mins 0
+    Write-Log "已加入定期開啟檢查：每 $mins 分鐘檢查一次，已開啟的程式會跳過，沒開的自動開啟。"
+}
+
 function Add-CloseTask($cfg) {
     $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $script = Join-Path $AppDir 'TradingAutoSwitch.ps1'
@@ -772,6 +787,10 @@ $AppVersionNum = 1
 $UpdateBase = 'https://raw.githubusercontent.com/softpoal/-cf995-trading-autoswitch/main'
 $script:RemoteInfo = $null
 $EmbeddedChangelog = @(
+    'v4　2026-12-28',
+    '・新增定期開啟檢查：每隔設定分鐘檢查，程式沒開才開、已開跳過',
+    '・開機自動開啟與定期檢查分開加入／移除',
+    '',
     'v3　2026-12-28',
     '・第一次安裝完成建立桌面捷徑後，自動開啟程式',
     '',
@@ -1237,6 +1256,34 @@ $lblStartStatus = New-Object System.Windows.Forms.Label
 $lblStartStatus.Location = New-Object System.Drawing.Point(432, ($y + 6)); $lblStartStatus.AutoSize = $true
 $tab2.Controls.Add($lblStartStatus); $y += 64
 
+$lblPeriodic = New-Object System.Windows.Forms.Label
+$lblPeriodic.Text = '定期開啟檢查（程式沒開才開，已開跳過）'
+$lblPeriodic.Font = New-Object System.Drawing.Font('Microsoft JhengHei UI', 13, [System.Drawing.FontStyle]::Bold)
+$lblPeriodic.ForeColor = $RoyalBlue
+$lblPeriodic.Location = New-Object System.Drawing.Point(24, $y); $lblPeriodic.AutoSize = $true
+$tab2.Controls.Add($lblPeriodic); $y += 40
+
+$lblPeriodicMin = New-Object System.Windows.Forms.Label
+$lblPeriodicMin.Text = '每隔（分鐘）：'
+$lblPeriodicMin.Location = New-Object System.Drawing.Point(24, $y); $lblPeriodicMin.AutoSize = $true
+$tab2.Controls.Add($lblPeriodicMin)
+$numPeriodic = New-Object System.Windows.Forms.NumericUpDown
+$numPeriodic.Minimum = 1; $numPeriodic.Maximum = 1440
+$pm = 30; if ($cfg.periodicMinutes) { $pm = [int]$cfg.periodicMinutes }
+$numPeriodic.Value = [Math]::Max(1, [Math]::Min(1440, $pm))
+$numPeriodic.Location = New-Object System.Drawing.Point(180, ($y - 3)); $numPeriodic.Width = 90
+$tab2.Controls.Add($numPeriodic); $y += 44
+
+$btnAddPeriodic = New-Button '一鍵加入定期檢查' 190
+$btnAddPeriodic.Location = New-Object System.Drawing.Point(24, $y)
+$tab2.Controls.Add($btnAddPeriodic)
+$btnRemovePeriodic = New-Button '移除定期檢查' 190
+$btnRemovePeriodic.Location = New-Object System.Drawing.Point(228, $y)
+$tab2.Controls.Add($btnRemovePeriodic)
+$lblPeriodicStatus = New-Object System.Windows.Forms.Label
+$lblPeriodicStatus.Location = New-Object System.Drawing.Point(432, ($y + 6)); $lblPeriodicStatus.AutoSize = $true
+$tab2.Controls.Add($lblPeriodicStatus); $y += 64
+
 $lblClose = New-Object System.Windows.Forms.Label
 $lblClose.Text = '定時關閉程式／重新開機'
 $lblClose.Font = New-Object System.Drawing.Font('Microsoft JhengHei UI', 13, [System.Drawing.FontStyle]::Bold)
@@ -1302,6 +1349,8 @@ $tab2.Controls.Add($lblCloseStatus)
 function Refresh-TaskStatus {
     $lblStartStatus.Text = if (Get-TaskStatus $TaskOpen) { '目前狀態：已加入 ✓' } else { '目前狀態：未加入' }
     $lblStartStatus.ForeColor = if (Get-TaskStatus $TaskOpen) { $Teal } else { [System.Drawing.Color]::Gray }
+    $lblPeriodicStatus.Text = if (Get-TaskStatus $TaskPeriodic) { '目前狀態：已加入 ✓' } else { '目前狀態：未加入' }
+    $lblPeriodicStatus.ForeColor = if (Get-TaskStatus $TaskPeriodic) { $Teal } else { [System.Drawing.Color]::Gray }
     $lblCloseStatus.Text = if (Get-TaskStatus $TaskClose) { '目前狀態：已加入 ✓' } else { '目前狀態：未加入' }
     $lblCloseStatus.ForeColor = if (Get-TaskStatus $TaskClose) { $Teal } else { [System.Drawing.Color]::Gray }
 }
@@ -1350,6 +1399,7 @@ function Read-ConfigFromUI {
         prewarm = $chkPrewarm.Checked
         mcExe = $txtMcExe.Text
         startupDelaySec = [int]$numDelay.Value
+        periodicMinutes = [int]$numPeriodic.Value
         closeTime = $txtCloseTime.Text
         closeDays = ((@($script:chkDays | Where-Object { $_.Checked } | ForEach-Object { [string]$_.Tag })) -join ',')
         rebootAfterClose = $chkReboot.Checked
@@ -1433,6 +1483,16 @@ $btnAddStart.Add_Click({
 $btnRemoveStart.Add_Click({
     $r = [System.Windows.Forms.MessageBox]::Show('確定移除開機自動開啟？設定會保留，之後可再加入。', '確認移除', 'YesNo')
     if ($r -eq 'Yes') { Remove-TaskByName $TaskOpen; Refresh-TaskStatus }
+})
+$btnAddPeriodic.Add_Click({
+    $c = Read-ConfigFromUI
+    Save-Config $c
+    try { Add-PeriodicTask $c } catch { Write-Log "加入定期檢查失敗：$($_.Exception.Message)" }
+    Refresh-TaskStatus
+})
+$btnRemovePeriodic.Add_Click({
+    $r = [System.Windows.Forms.MessageBox]::Show('確定移除定期開啟檢查？設定會保留，之後可再加入。', '確認移除', 'YesNo')
+    if ($r -eq 'Yes') { Remove-TaskByName $TaskPeriodic; Refresh-TaskStatus }
 })
 $btnAddClose.Add_Click({
     $c = Read-ConfigFromUI

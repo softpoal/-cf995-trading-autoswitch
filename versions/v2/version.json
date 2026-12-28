@@ -6,7 +6,7 @@
   "files": [
     {
       "name": "TradingAutoSwitch.ps1",
-      "sha256": "e4d3911c7bb410028ab7085418ae49c890582baab73d1444b2464ede0cdff858"
+      "sha256": "af32bb7dedac624fc3e77f9cd5607cbd153f307a5606a3760f890c31bae879c6"
     },
     {
       "name": "Start.bat",
@@ -30,6 +30,15 @@
     }
   ],
   "history": [
+    {
+      "version": "v4",
+      "versionNum": 4,
+      "date": "2026-12-28",
+      "notes": [
+        "新增定期開啟檢查：每隔設定分鐘檢查，程式沒開才開、已開跳過",
+        "開機自動開啟與定期檢查分開加入／移除"
+      ]
+    },
     {
       "version": "v3",
       "versionNum": 3,

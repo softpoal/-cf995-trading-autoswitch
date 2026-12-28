@@ -1,14 +1,15 @@
 {
-  "version": "v3",
-  "versionNum": 3,
+  "version": "v4",
+  "versionNum": 4,
   "date": "2026-12-28",
   "notes": [
-    "第一次安裝完成建立桌面捷徑後，自動開啟程式"
+    "新增定期開啟檢查：每隔設定分鐘檢查，程式沒開才開、已開跳過",
+    "開機自動開啟與定期檢查分開加入／移除"
   ],
   "files": [
     {
       "name": "TradingAutoSwitch.ps1",
-      "sha256": "2a24bedbd3585d9db92d9f40fd46321b933a5d7b519a411da21067ac5408c63c"
+      "sha256": "cbc8da24000a49823d78337471caaf7e38e761aa7723c85e653a594ac859004a"
     },
     {
       "name": "Start.bat",
@@ -32,6 +33,15 @@
     }
   ],
   "history": [
+    {
+      "version": "v4",
+      "versionNum": 4,
+      "date": "2026-12-28",
+      "notes": [
+        "新增定期開啟檢查：每隔設定分鐘檢查，程式沒開才開、已開跳過",
+        "開機自動開啟與定期檢查分開加入／移除"
+      ]
+    },
     {
       "version": "v3",
       "versionNum": 3,
