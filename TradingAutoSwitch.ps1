@@ -186,8 +186,8 @@ function Ensure-DesktopShortcut {
         $script = Join-Path $AppDir 'TradingAutoSwitch.ps1'
         # 已存在且指向目前資料夾就不要重建，否則會把正在執行的自己關掉
         $existing = (schtasks.exe /Query /TN $TaskGui /XML 2>$null) -join "`n"
-        if ($existing -notlike ('*' + $script + '*')) {
-            Register-TaskCompat $TaskGui ('-STA -ExecutionPolicy Bypass -File "' + $script + '" -Mode GUI') 'Once' '2099-01-01T00:00:00' 0
+        if (($existing -notlike ('*' + $script + '*')) -or ($existing -notlike '*WindowStyle Hidden*')) {
+            Register-TaskCompat $TaskGui ('-STA -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $script + '" -Mode GUI') 'Once' '2099-01-01T00:00:00' 0
         }
         $desktop = [Environment]::GetFolderPath('Desktop')
         $lnk = Join-Path $desktop 'C哥交易程式自動開關.lnk'
@@ -844,7 +844,7 @@ function Invoke-OneClickUpdate($info, $statusLabel) {
         '}',
         '$ps = Join-Path $env:SystemRoot ''System32\WindowsPowerShell\v1.0\powershell.exe''',
         '$scriptPath = Join-Path $AppDir ''TradingAutoSwitch.ps1''',
-        'Start-Process -FilePath $ps -ArgumentList (''-STA -ExecutionPolicy Bypass -File "'' + $scriptPath + ''" -Mode GUI'') -WorkingDirectory $AppDir',
+        'Start-Process -FilePath $ps -ArgumentList (''-STA -ExecutionPolicy Bypass -WindowStyle Hidden -File "'' + $scriptPath + ''" -Mode GUI'') -WorkingDirectory $AppDir',
         'Remove-Item -LiteralPath $TmpDir -Recurse -Force -ErrorAction SilentlyContinue'
     )
     [System.IO.File]::WriteAllLines($applyPath, $applyLines, (New-Object System.Text.UTF8Encoding($true)))
