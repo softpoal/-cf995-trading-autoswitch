@@ -789,29 +789,12 @@ Add-HeaderIcon 'icon_fb.png' 842 'https://www.facebook.com/cf995cf995' 'Facebook
 Add-HeaderIcon 'icon_line.png' 896 'https://lin.ee/RhE1c5C' '@cf995'
 
 # ---------- 版本與更新（v1 起，GitHub 公開 repo 提供 version.json 與更新檔） ----------
-$AppVersion = 'v5'
-$AppVersionNum = 5
+$AppVersion = 'v1'
+$AppVersionNum = 1
 $UpdateBase = 'https://raw.githubusercontent.com/softpoal/-cf995-trading-autoswitch/main'
 $script:RemoteInfo = $null
 $EmbeddedChangelog = @(
-    'v5　2026-12-28',
-    '・定時開啟固定時間：預設週一～週五 08:20',
-    '・定時關閉預設：星期六 13:00',
-    '・新增使用說明書 PDF（圖文說明）',
-    '・設定頁面加上捲軸，視窗太長可捲動',
-    '',
-    'v4　2026-12-28',
-    '・定期開啟檢查',
-    '',
-    'v3　2026-12-28',
-    '・第一次安裝完成建立桌面捷徑後，自動開啟程式',
-    '',
-    'v2　2026-12-28',
-    '・更新紀錄視窗可拉大，內容與按鈕相對位置自動調整',
-    '・可選取版本更新／返回指定版本',
-    '・備份資料夾註明版本',
-    '',
-    'v1　2026-12-28',
+    'v1　2026-12-28（目前使用中）',
     '・正式版 v1：開啟／關閉邏輯定版'
 )
 
