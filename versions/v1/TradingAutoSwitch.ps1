@@ -772,6 +772,9 @@ $AppVersionNum = 1
 $UpdateBase = 'https://raw.githubusercontent.com/softpoal/-cf995-trading-autoswitch/main'
 $script:RemoteInfo = $null
 $EmbeddedChangelog = @(
+    'v3　2026-12-28',
+    '・第一次安裝完成建立桌面捷徑後，自動開啟程式',
+    '',
     'v2　2026-12-28',
     '・更新紀錄視窗可拉大，內容與按鈕相對位置自動調整',
     '・可選取版本更新／返回指定版本',

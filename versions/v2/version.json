@@ -6,7 +6,7 @@
   "files": [
     {
       "name": "TradingAutoSwitch.ps1",
-      "sha256": "2ed9e058057c5df94148b11221fc31feb326ca60c88fe29a18beb9ab0affc4bc"
+      "sha256": "e4d3911c7bb410028ab7085418ae49c890582baab73d1444b2464ede0cdff858"
     },
     {
       "name": "Start.bat",
@@ -26,10 +26,18 @@
     },
     {
       "name": "BuildExe.bat",
-      "sha256": "4011f1d946ba989f3db1dfeab66bfe8b9db361ce60edfb007dc76e557c85b017"
+      "sha256": "28b49091b2352dd9ac9a7a1f25cc7cc1d28305ec0df833eae037264e981e25d4"
     }
   ],
   "history": [
+    {
+      "version": "v3",
+      "versionNum": 3,
+      "date": "2026-12-28",
+      "notes": [
+        "第一次安裝完成建立桌面捷徑後，自動開啟程式"
+      ]
+    },
     {
       "version": "v2",
       "versionNum": 2,
