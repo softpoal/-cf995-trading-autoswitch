@@ -1,0 +1,72 @@
+{
+  "version": "v3",
+  "versionNum": 3,
+  "date": "2026-12-28",
+  "basePath": "versions/v3",
+  "files": [
+    {
+      "name": "TradingAutoSwitch.ps1",
+      "sha256": "6fe579feb4369ea3bdc8d727c6003eb60323b15e0e09494c5bdbe208a707967a"
+    },
+    {
+      "name": "Start.bat",
+      "sha256": "1b65ed3fe27330d2f4de17f251ade1be0e2249efcef98fa80f192a30f1b82d83"
+    },
+    {
+      "name": "README.txt",
+      "sha256": "ade3b0acd38e309e1f8a9bc3504e2e2f765aed17dfba192b2eb43ce007c672be"
+    },
+    {
+      "name": "Launcher.cs",
+      "sha256": "a7c9654faaa4d2d03a81016a584a868506adfdce1efa8b27cd35a6280d19b9fa"
+    },
+    {
+      "name": "app.manifest",
+      "sha256": "6e8b32fd16f69d9be624c692d4ef01beb8b1dfdedb6daf3dd81d5d12af965096"
+    },
+    {
+      "name": "BuildExe.bat",
+      "sha256": "4011f1d946ba989f3db1dfeab66bfe8b9db361ce60edfb007dc76e557c85b017"
+    }
+  ],
+  "history": [
+    {
+      "version": "v4",
+      "versionNum": 4,
+      "date": "2026-12-28",
+      "notes": [
+        "更新紀錄畫面完整顯示，不再被截掉",
+        "可選取版本更新／返回指定版本",
+        "備份資料夾註明版本"
+      ]
+    },
+    {
+      "version": "v3",
+      "versionNum": 3,
+      "date": "2026-12-28",
+      "notes": [
+        "更新紀錄新增「返回上一版」一鍵還原",
+        "更新紀錄按鈕改靠左排列，不再被視窗遮住"
+      ]
+    },
+    {
+      "version": "v2",
+      "versionNum": 2,
+      "date": "2026-12-28",
+      "notes": [
+        "第一次執行自動在桌面建立捷徑，圖示使用商標電腦圖示",
+        "安裝（產生執行檔）完成後視窗自動關閉，顯示安裝完成訊息",
+        "桌面捷徑改指向執行檔，圖示正確顯示",
+        "每次開啟自動檢查更新，有新版在右下角版本處提示，不跳視窗"
+      ]
+    },
+    {
+      "version": "v1",
+      "versionNum": 1,
+      "date": "2026-12-28",
+      "notes": [
+        "正式版 v1：開啟／關閉邏輯定版"
+      ]
+    }
+  ]
+}

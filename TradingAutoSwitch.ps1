@@ -767,11 +767,16 @@ Add-HeaderIcon 'icon_fb.png' 842 'https://www.facebook.com/cf995cf995' 'Facebook
 Add-HeaderIcon 'icon_line.png' 896 'https://lin.ee/RhE1c5C' '@cf995'
 
 # ---------- 版本與更新（v1 起，GitHub 公開 repo 提供 version.json 與更新檔） ----------
-$AppVersion = 'v3'
-$AppVersionNum = 3
+$AppVersion = 'v4'
+$AppVersionNum = 4
 $UpdateBase = 'https://raw.githubusercontent.com/softpoal/-cf995-trading-autoswitch/main'
 $script:RemoteInfo = $null
 $EmbeddedChangelog = @(
+    'v4　2026-12-28（目前使用中）',
+    '・更新紀錄畫面完整顯示，不再被截掉',
+    '・可選取版本更新／返回指定版本',
+    '・備份資料夾註明版本',
+    '',
     'v3　2026-12-28（目前使用中）',
     '・更新紀錄新增「返回上一版」一鍵還原',
     '・更新紀錄按鈕改靠左排列，不再被視窗遮住',
@@ -819,17 +824,17 @@ function Invoke-OneClickUpdate($info, $statusLabel) {
         [System.Windows.Forms.Application]::DoEvents()
         $dest = Join-Path $tmpDir $f.name
         if ($f.b64) {
-            $b64text = $wc.DownloadString($UpdateBase + '/' + $f.b64)
+            $b64text = $wc.DownloadString($dlBase + '/' + $f.b64)
             [System.IO.File]::WriteAllBytes($dest, [Convert]::FromBase64String($b64text))
         } else {
-            $wc.DownloadFile($UpdateBase + '/' + $f.name, $dest)
+            $wc.DownloadFile($dlBase + '/' + $f.name, $dest)
         }
         if ((Get-FileSha256 $dest) -ne ([string]$f.sha256).ToLower()) {
             throw ('檔案校驗失敗：' + $f.name)
         }
         Write-Log ('更新檔下載完成：' + $f.name)
     }
-    $backupDir = Join-Path $AppDir ('backup_' + (Get-Date -Format 'yyyyMMddHHmmss'))
+    $backupDir = Join-Path $AppDir ('backup_' + $AppVersion + '_to_' + $info.version + '_' + (Get-Date -Format 'yyyyMMddHHmmss'))
     [void](New-Item -ItemType Directory -Path $backupDir)
     foreach ($f in @($info.files)) {
         $cur = Join-Path $AppDir $f.name
@@ -861,7 +866,7 @@ function Invoke-OneClickUpdate($info, $statusLabel) {
 function Show-Changelog {
     $dlg = New-Object System.Windows.Forms.Form
     $dlg.Text = '更新紀錄'
-    $dlg.Size = New-Object System.Drawing.Size(660, 540)
+    $dlg.ClientSize = New-Object System.Drawing.Size(644, 560)
     $dlg.StartPosition = 'CenterParent'
     $dlg.BackColor = $LightBg
     $dlg.Font = New-Object System.Drawing.Font('Microsoft JhengHei UI', 10)
@@ -883,14 +888,24 @@ function Show-Changelog {
     $box.BackColor = [System.Drawing.Color]::White
     $box.Font = New-Object System.Drawing.Font('Microsoft JhengHei UI', 11)
     $box.Location = New-Object System.Drawing.Point(20, 68)
-    $box.Size = New-Object System.Drawing.Size(604, 360)
+    $box.Size = New-Object System.Drawing.Size(604, 330)
     $box.Text = ($EmbeddedChangelog -join "`r`n")
     $dlg.Controls.Add($box)
     $status = New-Object System.Windows.Forms.Label
-    $status.Location = New-Object System.Drawing.Point(20, 438)
+    $status.Location = New-Object System.Drawing.Point(260, 440)
     $status.Size = New-Object System.Drawing.Size(604, 24)
     $status.ForeColor = $RoyalBlue
     $dlg.Controls.Add($status)
+    $lblVerSel = New-Object System.Windows.Forms.Label
+    $lblVerSel.Text = '選取版本：'
+    $lblVerSel.Location = New-Object System.Drawing.Point(20, 440)
+    $lblVerSel.AutoSize = $true
+    $dlg.Controls.Add($lblVerSel)
+    $cmbVersion = New-Object System.Windows.Forms.ComboBox
+    $cmbVersion.DropDownStyle = 'DropDownList'
+    $cmbVersion.Location = New-Object System.Drawing.Point(100, 436)
+    $cmbVersion.Size = New-Object System.Drawing.Size(140, 28)
+    $dlg.Controls.Add($cmbVersion)
     $btnCheck = New-Object System.Windows.Forms.Button
     $btnCheck.Text = '檢查更新'
     $btnCheck.Size = New-Object System.Drawing.Size(150, 42)
@@ -952,6 +967,13 @@ function Show-Changelog {
         $form.Close()
         [System.Environment]::Exit(0)
     })
+    $cmbVersion.Add_SelectedIndexChanged({
+        $sel = [string]$cmbVersion.SelectedItem
+        if ($sel -and $sel -ne $AppVersion) {
+            $btnUpdate.Text = '一鍵更新到 ' + $sel
+            $btnUpdate.Enabled = $true
+        }
+    })
     $btnCheck.Add_Click({
         $status.Text = '檢查中...'
         [System.Windows.Forms.Application]::DoEvents()
@@ -968,6 +990,9 @@ function Show-Changelog {
                 $lines += ''
             }
             $box.Text = ($lines -join "`r`n")
+            $cmbVersion.Items.Clear()
+            foreach ($h in @($info.history)) { [void]$cmbVersion.Items.Add([string]$h.version) }
+            if ($cmbVersion.Items.Count -gt 0) { $cmbVersion.SelectedIndex = 0 }
             if ([int]$info.versionNum -gt $AppVersionNum) {
                 $status.Text = '有新版本 ' + $info.version + '，可按一鍵更新。'
                 $btnUpdate.Text = '一鍵更新到 ' + $info.version
@@ -983,6 +1008,19 @@ function Show-Changelog {
     })
     $btnUpdate.Add_Click({
         if (-not $script:RemoteInfo) { return }
+        $sel = [string]$cmbVersion.SelectedItem
+        if ($sel -and $sel -ne [string]$script:RemoteInfo.version) {
+            try {
+                $wc2 = New-Object System.Net.WebClient
+                $wc2.Encoding = [System.Text.Encoding]::UTF8
+                $wc2.Headers.Add('User-Agent', 'CF995-TradingAutoSwitch')
+                $selInfo = ConvertFrom-JsonCompat ($wc2.DownloadString($UpdateBase + '/versions/' + $sel + '/version.json'))
+                $script:RemoteInfo = $selInfo
+            } catch {
+                $status.Text = '選取的版本無法下載：' + $_.Exception.Message
+                return
+            }
+        }
         $r = [System.Windows.Forms.MessageBox]::Show(('確定更新到 ' + $script:RemoteInfo.version + '？設定會保留，更新後程式會自動重開。'), '一鍵更新', 'YesNo')
         if ($r -ne 'Yes') { return }
         $btnCheck.Enabled = $false; $btnUpdate.Enabled = $false

@@ -1,15 +1,16 @@
 {
-  "version": "v3",
-  "versionNum": 3,
+  "version": "v4",
+  "versionNum": 4,
   "date": "2026-12-28",
   "notes": [
-    "更新紀錄新增「返回上一版」一鍵還原",
-    "更新紀錄按鈕改靠左排列，不再被視窗遮住"
+    "更新紀錄畫面完整顯示，不再被截掉",
+    "可選取版本更新／返回指定版本",
+    "備份資料夾註明版本"
   ],
   "files": [
     {
       "name": "TradingAutoSwitch.ps1",
-      "sha256": "6fe579feb4369ea3bdc8d727c6003eb60323b15e0e09494c5bdbe208a707967a"
+      "sha256": "b3df44ffc721474b464c7e70128b0a3763e6875f8f440fb107e3640e6cc24d9d"
     },
     {
       "name": "Start.bat",
@@ -33,6 +34,16 @@
     }
   ],
   "history": [
+    {
+      "version": "v4",
+      "versionNum": 4,
+      "date": "2026-12-28",
+      "notes": [
+        "更新紀錄畫面完整顯示，不再被截掉",
+        "可選取版本更新／返回指定版本",
+        "備份資料夾註明版本"
+      ]
+    },
     {
       "version": "v3",
       "versionNum": 3,
