@@ -204,7 +204,7 @@ function Ensure-DesktopShortcut {
         }
         $sc.WorkingDirectory = $AppDir
         if (Test-Path -LiteralPath $exePath) { $sc.IconLocation = $exePath + ',0' }
-        else { $sc.IconLocation = (Join-Path $AppDir 'app.ico') + ',0' }
+        else { $sc.IconLocation = (Join-Path $AppDir 'app_monitor.ico') + ',0' }
         $sc.Description = 'C哥的程式交易 - 交易程式自動開關'
         $sc.Save()
         Write-Log ('桌面捷徑已設定：' + $sc.TargetPath + ' 圖示：' + $sc.IconLocation)
@@ -708,7 +708,7 @@ $form.Size = New-Object System.Drawing.Size(980, 720)
 $form.StartPosition = 'CenterScreen'
 $form.BackColor = $LightBg
 $form.Font = New-Object System.Drawing.Font('Microsoft JhengHei UI', 10)
-$icoPath = Join-Path $AppDir 'app.ico'
+$icoPath = Join-Path $AppDir 'app_monitor.ico'
 if (Test-Path -LiteralPath $icoPath) { try { $form.Icon = New-Object System.Drawing.Icon($icoPath) } catch {} }
 
 # 頁首

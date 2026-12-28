@@ -11,7 +11,7 @@
   "files": [
     {
       "name": "TradingAutoSwitch.ps1",
-      "sha256": "6474558c5c58b5adc1c240cc21bdcc0011b64a8fc874f7b5a567b9172d94e4ca"
+      "sha256": "70a2c495520a310b7d1cc85b0922be5547ab3d82c2d0437ea3a55aac76e454cf"
     },
     {
       "name": "Start.bat",
@@ -31,7 +31,7 @@
     },
     {
       "name": "BuildExe.bat",
-      "sha256": "eb41e40b96053e872c41e11f675422c7fa5f40fe9053f012e66e09e5a2b882ef"
+      "sha256": "4011f1d946ba989f3db1dfeab66bfe8b9db361ce60edfb007dc76e557c85b017"
     }
   ],
   "history": [
