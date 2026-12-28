@@ -835,7 +835,8 @@ function Invoke-OneClickUpdate($info, $statusLabel) {
     $applyPath = Join-Path $tmpDir 'apply_update.ps1'
     $applyLines = @(
         'param([int]$WaitPid, [string]$AppDir, [string]$TmpDir)',
-        'try { Wait-Process -Id $WaitPid -Timeout 30 -ErrorAction SilentlyContinue } catch {}',
+        'try { Wait-Process -Id $WaitPid -Timeout 5 -ErrorAction SilentlyContinue } catch {}',
+        'try { Stop-Process -Id $WaitPid -Force -ErrorAction SilentlyContinue } catch {}',
         'Start-Sleep -Seconds 1',
         'foreach ($file in (Get-ChildItem -LiteralPath $TmpDir)) {',
         '    if ($file.Name -eq ''apply_update.ps1'') { continue }',
