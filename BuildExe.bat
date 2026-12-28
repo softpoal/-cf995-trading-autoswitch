@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 title CF995 Trading AutoSwitch - Setup
 setlocal
 cd /d "%~dp0"
