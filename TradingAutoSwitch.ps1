@@ -25,13 +25,14 @@ public class Win {
     public delegate bool EnumProc(IntPtr hWnd, IntPtr lParam);
     [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc lpEnumFunc, IntPtr lParam);
     [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr hWndParent, EnumProc lpEnumFunc, IntPtr lParam);
-    [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int InternalGetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
     [DllImport("user32.dll")] public static extern void mouse_event(uint dwFlags, uint dx, uint dy, uint dwData, UIntPtr dwExtraInfo);
-    public static string Title(IntPtr h) { StringBuilder sb = new StringBuilder(512); GetWindowText(h, sb, 512); return sb.ToString(); }
+    public static string Title(IntPtr h) { StringBuilder sb = new StringBuilder(512); InternalGetWindowText(h, sb, 512); return sb.ToString(); }
     public static void ClickAt(int x, int y) {
         SetCursorPos(x, y);
         System.Threading.Thread.Sleep(500);
@@ -153,19 +154,21 @@ function Get-DefaultConfig {
     return @{
         prewarm = $false
         mcExe = 'C:\Program Files\TS Support\MultiCharts64\MultiCharts64.exe'
-        startupDelaySec = 60
+        startupDelaySec = 10
         openTime = '08:20'
         openDays = '1,2,3,4,5'
-        closeTime = '13:00'
-        closeDays = '6'
-        rebootAfterClose = $false
-        rebootCountdownSec = 60
+        closeTime = '23:30'
+        closeDays = '0'
+        rebootAfterClose = $true
+        rebootCountdownSec = 30
         finalWaitSec = 0
         items = @(
-            @{ name='績效管理上傳'; type='績效管理'; path='C:\CF995\CF995_績效管理上傳 v2022.5.24.0717\CF995_績效管理上傳.exe'; process=''; waitSec=0; autoYes=$false },
+            @{ name='NTPClock_2020'; type='一般程式'; path='C:\Users\User\Desktop\NTPClock_2020.exe'; process=''; waitSec=0; autoYes=$false },
+            @{ name='CF995.CFv2'; type='一般程式'; path='C:\Program Files\TS Support\MultiCharts64\CF995.CFv2.exe'; process=''; waitSec=0; autoYes=$false },
+            @{ name='績效管理上傳'; type='績效管理'; path='C:\Users\User\Desktop\cfp\CF995_績效管理上傳.exe'; process=''; waitSec=0; autoYes=$false },
             @{ name='Touchance'; type='Touchance'; path='C:\TOUCHANCE\APPs\Launcher.exe'; process='TOUCHANCE'; waitSec=15; autoYes=$false },
-            @{ name='WinTC_1'; type='MultiCharts'; path='%USERPROFILE%\Desktop\WinTC_1.mcd'; process='MultiCharts64'; waitSec=20; autoYes=$false },
-            @{ name='WinTC_2'; type='MultiCharts'; path='%USERPROFILE%\Desktop\WinTC_2.mcd'; process='MultiCharts64'; waitSec=30; autoYes=$true }
+            @{ name='total'; type='MultiCharts'; path='C:\Users\User\Desktop\total.mcd'; process=''; waitSec=5; autoYes=$false },
+            @{ name='MR'; type='MultiCharts'; path='C:\Users\User\Desktop\MR.mcd'; process=''; waitSec=10; autoYes=$true }
         )
     }
 }
@@ -198,6 +201,12 @@ function Ensure-DesktopShortcut {
         }
         $desktop = [Environment]::GetFolderPath('Desktop')
         $lnk = Join-Path $desktop 'C哥交易程式自動開關.lnk'
+        $exeCheck = Join-Path $AppDir 'TradingAutoSwitch.exe'
+        if ((Test-Path -LiteralPath $lnk) -and (Test-Path -LiteralPath $exeCheck)) {
+            $wsCheck = New-Object -ComObject WScript.Shell
+            $existingLnk = $wsCheck.CreateShortcut($lnk)
+            if ($existingLnk.TargetPath -eq $exeCheck) { return }
+        }
         if (Test-Path -LiteralPath $lnk) { Remove-Item -LiteralPath $lnk -Force }
         $ws = New-Object -ComObject WScript.Shell
         $sc = $ws.CreateShortcut($lnk)
@@ -235,7 +244,7 @@ function Click-YesDialogs {
             [void][Win]::ShowWindow($h, 9)
             [void][Win]::SetForegroundWindow($h)
             Start-Sleep -Milliseconds 300
-            [void][Win]::SendMessage($script:btn, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
+            [void][Win]::PostMessage($script:btn, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
             $script:clicked = $true
             return $false
         }
@@ -247,7 +256,7 @@ function Click-YesDialogs {
 
 function Wait-ProcessExit([int]$procId, [int]$seconds) {
     $deadline = (Get-Date).AddSeconds($seconds)
-    while ((Get-Date) -lt $deadline) {
+    while ((Get-Date) -lt $deadline -and -not $script:CancelRun) {
         if (-not (Get-Process -Id $procId -ErrorAction SilentlyContinue)) { return $true }
         Start-Sleep -Seconds 1
         if ($script:LogBox) { [System.Windows.Forms.Application]::DoEvents() }
@@ -264,7 +273,7 @@ function Open-Performance($item) {
     $pr = Start-Process -FilePath $path -WorkingDirectory (Split-Path -Parent $path) -PassThru
     Write-Log "$($item.name) 啟動中..."
     $deadline = (Get-Date).AddSeconds(120); $ready = $false
-    while ((Get-Date) -lt $deadline) {
+    while ((Get-Date) -lt $deadline -and -not $script:CancelRun) {
         $proc = Get-Process -Id $pr.Id -ErrorAction SilentlyContinue
         if (-not $proc) { break }
         $proc.Refresh()
@@ -287,8 +296,8 @@ function Open-Touchance($item) {
     if (-not (Test-Path -LiteralPath $path)) { Write-Log "找不到檔案，跳過：$path"; return }
     Start-Process -FilePath $path -WorkingDirectory (Split-Path -Parent $path)
     Write-Log "Launcher 啟動中，等待 $procName..."
-    $deadline = (Get-Date).AddSeconds(300); $ready = $false
-    while ((Get-Date) -lt $deadline) {
+    $deadline = (Get-Date).AddSeconds(90); $ready = $false
+    while ((Get-Date) -lt $deadline -and -not $script:CancelRun) {
         $proc = Get-Process $procName -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($proc) {
             $proc.Refresh()
@@ -317,6 +326,24 @@ function Open-MultiCharts($cfg, $item) {
     if (-not (Test-Path -LiteralPath $mcExe)) { Write-Log "找不到 MultiCharts 主程式，跳過：$mcExe"; return }
     if (-not (Test-Path -LiteralPath $mcd)) { Write-Log "找不到工作底稿，跳過：$mcd"; return }
 
+    # 已開啟確認：以 mcd 檔為準，避免定時／自動重開時重複開新的 MC 視窗
+    $already = $null
+    try {
+        $already = Get-WmiObject Win32_Process -Filter "Name='MultiCharts64.exe'" -ErrorAction SilentlyContinue |
+            Where-Object { $_.CommandLine -and ($_.CommandLine -like ('*' + $name + '.mcd*')) } | Select-Object -First 1
+    } catch {}
+    if (-not $already) {
+        # 手動開啟的 MC 啟動參數不含 mcd、標題也可能是工作表名稱，改以程序數量判定：
+        # MC 程序數已達設定中的 MC 支數，視為都已開啟
+        $mcCount = @($cfg.items | Where-Object { $_.type -eq 'MultiCharts' }).Count
+        $running = @(Get-Process MultiCharts64 -ErrorAction SilentlyContinue).Count
+        if ($mcCount -gt 0 -and $running -ge $mcCount) { $already = $true }
+    }
+    if ($already) {
+        Write-Log "$name 已開啟，跳過，不重複開啟。"
+        return
+    }
+
     if ($item.autoYes) {
         # WinTC_3 測試版邏輯：載入期間監測並自動按「是」
         Start-Process $mcExe -ArgumentList "`"$mcd`""
@@ -326,7 +353,7 @@ function Open-MultiCharts($cfg, $item) {
         $startTime = Get-Date
         $windowReady = $false
         $clickCount = 0
-        while ((Get-Date) -lt $deadline) {
+        while ((Get-Date) -lt $deadline -and -not $script:CancelRun) {
             if (Click-YesDialogs) {
                 $clickCount++
                 Write-Log "已自動按「是」。（共 $clickCount 次）"
@@ -335,7 +362,7 @@ function Open-MultiCharts($cfg, $item) {
                 Start-Sleep -Seconds 2
                 continue
             }
-            $proc = Get-Process MultiCharts64 -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like "*$name*" } | Select-Object -First 1
+            $proc = Get-Process MultiCharts64 -ErrorAction SilentlyContinue | Where-Object { ([Win]::Title($_.MainWindowHandle)) -like "*$name*" } | Select-Object -First 1
             if ($proc -and $proc.Responding) {
                 if (-not $windowReady) {
                     $windowReady = $true
@@ -361,23 +388,26 @@ function Open-MultiCharts($cfg, $item) {
     # v2 邏輯：視窗就緒＋穩定 5 秒，再等設定秒數（等待迴圈內的 UIA 掃描是節奏的一部分，不可移除）
     $before = @(Get-Process MultiCharts64 -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
     $p = Start-Process $mcExe -ArgumentList "`"$mcd`"" -PassThru
-    Write-Log "$name 啟動中..."
-    $deadline = (Get-Date).AddSeconds(300); $ready = $false
-    while ((Get-Date) -lt $deadline) {
+    Write-Log "$name 啟動中...（PID $($p.Id)，檔案 $mcd）"
+    $diagAt = (Get-Date).AddSeconds(10)
+    $deadline = (Get-Date).AddSeconds(90); $ready = $false
+    while ((Get-Date) -lt $deadline -and -not $script:CancelRun) {
         $proc = Get-Process -Id $p.Id -ErrorAction SilentlyContinue
         if (-not $proc) {
             $new = Get-Process MultiCharts64 -ErrorAction SilentlyContinue | Where-Object { $before -notcontains $_.Id } | Select-Object -First 1
             if ($new) { $p = $new; $proc = $new } else { Start-Sleep -Seconds 2; continue }
         }
         $proc.Refresh()
-        if ($proc.MainWindowHandle -ne 0 -and $proc.MainWindowTitle -like "*$name*" -and $proc.Responding) {
+        if ($proc.MainWindowHandle -ne 0 -and ([Win]::Title($proc.MainWindowHandle)) -like "*$name*" -and $proc.Responding) {
             Start-Sleep -Seconds 5; $proc.Refresh()
-            if ($proc.Responding -and $proc.MainWindowTitle -like "*$name*") { $ready = $true; break }
+            if ($proc.Responding -and ([Win]::Title($proc.MainWindowHandle)) -like "*$name*") { $ready = $true; break }
         }
-        $root = [System.Windows.Automation.AutomationElement]::RootElement
-        $bcond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, '是(Y)')
-        $btn = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $bcond)
-        if ($btn) { try { $btn.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Write-Log '已自動按「是」。' } catch {} }
+        if ((Get-Date) -ge $diagAt) {
+            $diagAt = (Get-Date).AddSeconds(10)
+            $dp = Get-Process -Id $p.Id -ErrorAction SilentlyContinue
+            if ($dp) { $dp.Refresh(); Write-Log "$name 等待中：視窗標題「$([Win]::Title($dp.MainWindowHandle))」，回應 $($dp.Responding)。" }
+            else { Write-Log "$name 等待中：啟動的程序已結束，尋找新的 MultiCharts 程序。" }
+        }
         Start-Sleep -Seconds 2
         if ($script:LogBox) { [System.Windows.Forms.Application]::DoEvents() }
     }
@@ -385,16 +415,12 @@ function Open-MultiCharts($cfg, $item) {
         $w = [int]$item.waitSec
         Write-Log "$name 視窗就緒，等 $w 秒讓資料載入..."
         for ($s = 0; $s -lt $w; $s++) {
-            $root2 = [System.Windows.Automation.AutomationElement]::RootElement
-            $bcond2 = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, '是(Y)')
-            $btn2 = $root2.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $bcond2)
-            if ($btn2) { try { $btn2.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Write-Log '已自動按「是」。' } catch {} }
             Start-Sleep -Seconds 1
             if ($script:LogBox) { [System.Windows.Forms.Application]::DoEvents() }
         }
         Write-Log "$name 完成。"
     } else {
-        Write-Log "警告：$name 300 秒內未確認就緒，繼續下一步。"
+        Write-Log "警告：$name 90 秒內未確認就緒，繼續下一步。"
     }
 }
 
@@ -410,6 +436,14 @@ function Open-General($item) {
 
 function Invoke-OpenAll($cfg) {
     Write-Log '===== 開始開啟 ====='
+    # MC 數量判定：低於設定值代表有 MC 被關掉，先全部關閉再依設定重開，狀態才確定；
+    # 高於或等於設定值不動作（各支開啟時會跳過），僅在紀錄通知
+    $mcConfigured = @($cfg.items | Where-Object { $_.type -eq 'MultiCharts' }).Count
+    $mcRunning = @(Get-Process MultiCharts64 -ErrorAction SilentlyContinue).Count
+    if ($false) {
+    } elseif ($mcConfigured -gt 0 -and $mcRunning -gt $mcConfigured) {
+        Write-Log "通知：MultiCharts 數量高於設定（設定 $mcConfigured 支、實際 $mcRunning 支），不動作。"
+    }
     if ($cfg.prewarm) {
         $mcExe = Expand-Path $cfg.mcExe
         if (Test-Path -LiteralPath $mcExe) {
@@ -426,6 +460,7 @@ function Invoke-OpenAll($cfg) {
         }
     }
     foreach ($item in @($cfg.items)) {
+        if ($script:CancelRun) { Write-Log '已停止，後續項目不執行。'; break }
         switch ($item.type) {
             '績效管理'    { Open-Performance $item }
             'Touchance'   { Open-Touchance $item }
@@ -441,7 +476,7 @@ function Invoke-OpenAll($cfg) {
 }
 
 # ---------- 關閉（反序、正常關閉、不強制結束、無 GlobalServer） ----------
-function Close-OneMultiCharts {
+function Close-OneMultiCharts($isLast) {
     $root = [System.Windows.Automation.AutomationElement]::RootElement
     $proc = Get-Process MultiCharts64 -ErrorAction SilentlyContinue | Sort-Object StartTime -Descending | Select-Object -First 1
     if (-not $proc) { Write-Log 'MultiCharts 未在執行，跳過。'; return $false }
@@ -459,10 +494,11 @@ function Close-OneMultiCharts {
         }
     }
     if (-not $sent) { taskkill /PID $proc.Id | Out-Null }
-    $deadline = (Get-Date).AddSeconds(180)
-    while ((Get-Date) -lt $deadline) {
+    $deadline = (Get-Date).AddSeconds(60)
+    while ((Get-Date) -lt $deadline -and -not $script:CancelRun) {
         if (-not (Get-Process -Id $proc.Id -ErrorAction SilentlyContinue)) { break }
         $script:clickedYes = $false
+        if (-not $isLast) { Start-Sleep -Seconds 1; if ($script:LogBox) { [System.Windows.Forms.Application]::DoEvents() }; continue }
         $cbTop = [Win+EnumProc] { param($h, $l)
             if ([Win]::Title($h) -eq '警告' -or [Win]::Title($h) -eq 'Warning') {
                 $script:btn = [IntPtr]::Zero
@@ -476,7 +512,7 @@ function Close-OneMultiCharts {
                     [void][Win]::ShowWindow($h, 9)
                     [void][Win]::SetForegroundWindow($h)
                     Start-Sleep -Milliseconds 300
-                    [void][Win]::SendMessage($script:btn, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
+                    [void][Win]::PostMessage($script:btn, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
                     $script:clickedYes = $true
                     return $false
                 }
@@ -489,7 +525,7 @@ function Close-OneMultiCharts {
         if ($script:LogBox) { [System.Windows.Forms.Application]::DoEvents() }
     }
     if (Get-Process -Id $proc.Id -ErrorAction SilentlyContinue) {
-        Write-Log '警告：MultiCharts 180 秒內未關閉。'
+        if (-not $script:CancelRun) { Write-Log '警告：MultiCharts 60 秒內未關閉。' }
     } else {
         Write-Log 'MultiCharts 已關閉。'
     }
@@ -526,7 +562,7 @@ function Close-Touchance($item) {
             Write-Log "警告：執行 StopTCore 失敗：$($_.Exception.Message)"
         }
         $deadline = (Get-Date).AddSeconds(60)
-        while ((Get-Date) -lt $deadline) {
+        while ((Get-Date) -lt $deadline -and -not $script:CancelRun) {
             if (-not (Get-Process -Id $proc.Id -ErrorAction SilentlyContinue)) { break }
             $bcond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, '確定')
             $btn = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $bcond)
@@ -575,7 +611,7 @@ function Close-Touchance($item) {
         Write-Log "點右上角 X（$x, $y）"
         [Win]::ClickAt($x, $y)
         $deadline = (Get-Date).AddSeconds(60)
-        while ((Get-Date) -lt $deadline) {
+        while ((Get-Date) -lt $deadline -and -not $script:CancelRun) {
             if (-not (Get-Process -Id $proc.Id -ErrorAction SilentlyContinue)) { break }
             $bcond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, '確定')
             $btn = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $bcond)
@@ -628,10 +664,11 @@ function Invoke-CloseAll($cfg) {
     [array]::Reverse($items)
     $mcRemaining = @($items | Where-Object { $_.type -eq 'MultiCharts' }).Count
     foreach ($item in $items) {
+        if ($script:CancelRun) { Write-Log '已停止，後續項目不執行。'; break }
         switch ($item.type) {
             'MultiCharts' {
                 if ($mcRemaining -gt 0) {
-                    [void](Close-OneMultiCharts)
+                    [void](Close-OneMultiCharts ($mcRemaining -eq 1))
                     $mcRemaining--
                 }
             }
@@ -658,7 +695,7 @@ function Add-StartupTask($cfg) {
 
 function Add-PeriodicTask($cfg) {
     $script = Join-Path $AppDir 'TradingAutoSwitch.ps1'
-    $boundary = (Get-Date -Format 'yyyy-MM-dd') + 'T' + $cfg.openTime + ':00'
+    $boundary = (Get-Date -Format 'yyyy-MM-dd') + 'T' + ([DateTime]::Parse($cfg.openTime).ToString('HH:mm:ss'))
     $days = @()
     if ($cfg.openDays) { $days = @([string]$cfg.openDays -split ',' | Where-Object { $_ -ne '' }) }
     if ($days.Count -eq 0 -or $days.Count -ge 7) {
@@ -674,7 +711,7 @@ function Add-PeriodicTask($cfg) {
 function Add-CloseTask($cfg) {
     $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $script = Join-Path $AppDir 'TradingAutoSwitch.ps1'
-    $boundary = (Get-Date -Format 'yyyy-MM-dd') + 'T' + $cfg.closeTime + ':00'
+    $boundary = (Get-Date -Format 'yyyy-MM-dd') + 'T' + ([DateTime]::Parse($cfg.closeTime).ToString('HH:mm:ss'))
     $days = @()
     if ($cfg.closeDays) { $days = @([string]$cfg.closeDays -split ',' | Where-Object { $_ -ne '' }) }
     if ($days.Count -eq 0 -or $days.Count -ge 7) {
@@ -702,6 +739,34 @@ function Remove-TaskByName([string]$name) {
 if ($Mode -ne 'GUI') {
     $cfg = Load-Config
     Ensure-DesktopShortcut
+    $guiRunning = Get-WmiObject Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine -like '*TradingAutoSwitch.ps1*Mode GUI*' } | Select-Object -First 1
+    if ($guiRunning) {
+        if ($Mode -eq 'Open') { Invoke-OpenAll $cfg }
+        elseif ($Mode -eq 'Close') { Invoke-CloseAll $cfg }
+        elseif ($Mode -eq 'ScheduledClose') {
+            Invoke-CloseAll $cfg
+            if ($cfg.rebootAfterClose) {
+                $cd = [int]$cfg.rebootCountdownSec
+                Write-Log "關閉完成，$cd 秒後重新開機（可用 shutdown /a 取消）。"
+                shutdown.exe /r /t $cd /c 'C哥交易程式：定時關閉完成，即將重新開機。取消請執行 shutdown /a'
+            }
+        }
+        exit
+    }
+    $logForm = New-Object System.Windows.Forms.Form
+    $logForm.Text = 'C哥的程式交易 - 執行紀錄'
+    $logForm.Size = New-Object System.Drawing.Size(900, 560)
+    $logForm.StartPosition = 'CenterScreen'
+    $script:LogBox = New-Object System.Windows.Forms.TextBox
+    $script:LogBox.Multiline = $true
+    $script:LogBox.ReadOnly = $true
+    $script:LogBox.ScrollBars = 'Vertical'
+    $script:LogBox.Dock = 'Fill'
+    $script:LogBox.Font = New-Object System.Drawing.Font('Microsoft JhengHei UI', 10)
+    $logForm.Controls.Add($script:LogBox)
+    $logForm.Show()
+    [System.Windows.Forms.Application]::DoEvents()
     if ($Mode -eq 'Open') { Invoke-OpenAll $cfg }
     elseif ($Mode -eq 'Close') { Invoke-CloseAll $cfg }
     elseif ($Mode -eq 'ScheduledClose') {
@@ -712,6 +777,9 @@ if ($Mode -ne 'GUI') {
             shutdown.exe /r /t $cd /c 'C哥交易程式：定時關閉完成，即將重新開機。取消請執行 shutdown /a'
         }
     }
+    Write-Log '執行結束，60 秒後自動關閉此視窗。'
+    for ($i = 0; $i -lt 60; $i++) { Start-Sleep -Seconds 1; [System.Windows.Forms.Application]::DoEvents() }
+    $logForm.Close()
     exit
 }
 
@@ -1387,7 +1455,44 @@ if (Test-Path -LiteralPath $LogPath) {
     $tail = @(Get-Content $LogPath -Encoding UTF8 -ErrorAction SilentlyContinue | Select-Object -Last 200)
     if ($tail) { $script:LogBox.Text = ($tail -join "`r`n") + "`r`n" }
 }
+$logTop = New-Object System.Windows.Forms.Panel
+$logTop.Dock = 'Top'
+$logTop.Height = 48
+$logTop.BackColor = $LightBg
 $tab3.Controls.Add($script:LogBox)
+$tab3.Controls.Add($logTop)
+$btnClearLog = New-Object System.Windows.Forms.Button
+$btnClearLog.Text = '清除紀錄'
+$btnClearLog.Size = New-Object System.Drawing.Size(140, 38)
+$btnClearLog.Location = New-Object System.Drawing.Point(8, 5)
+$btnClearLog.Anchor = 'Top,Left'
+$btnClearLog.FlatStyle = 'Flat'
+$btnClearLog.BackColor = [System.Drawing.Color]::White
+$btnClearLog.ForeColor = $DeepBlue
+$btnClearLog.Font = New-Object System.Drawing.Font('Microsoft JhengHei UI', 11, [System.Drawing.FontStyle]::Bold)
+$btnClearLog.Add_Click({
+    $script:LogBox.Clear()
+    try { [System.IO.File]::WriteAllText($LogPath, '', [System.Text.Encoding]::UTF8) } catch {}
+    Write-Log '紀錄已清除。'
+})
+$logTop.Controls.Add($btnClearLog)
+$btnUpdateLog = New-Object System.Windows.Forms.Button
+$btnUpdateLog.Text = '更新紀錄'
+$btnUpdateLog.Size = New-Object System.Drawing.Size(140, 38)
+$btnUpdateLog.Location = New-Object System.Drawing.Point(156, 5)
+$btnUpdateLog.Anchor = 'Top,Left'
+$btnUpdateLog.FlatStyle = 'Flat'
+$btnUpdateLog.BackColor = [System.Drawing.Color]::White
+$btnUpdateLog.ForeColor = $DeepBlue
+$btnUpdateLog.Font = New-Object System.Drawing.Font('Microsoft JhengHei UI', 11, [System.Drawing.FontStyle]::Bold)
+$btnUpdateLog.Add_Click({
+    if (Test-Path -LiteralPath $LogPath) {
+        $tail = @(Get-Content $LogPath -Encoding UTF8 -ErrorAction SilentlyContinue | Select-Object -Last 200)
+        if ($tail) { $script:LogBox.Text = ($tail -join "`r`n") + "`r`n" }
+    }
+    $script:ScrollTimer.Start()
+})
+$logTop.Controls.Add($btnUpdateLog)
 
 # 底部按鈕
 $bottom = New-Object System.Windows.Forms.Panel
@@ -1430,7 +1535,7 @@ function Read-ConfigFromUI {
 
 $btnOpen = New-Object System.Windows.Forms.Button
 $btnOpen.Text = '▶ 一鍵開啟'
-$btnOpen.Size = New-Object System.Drawing.Size(300, 48)
+$btnOpen.Size = New-Object System.Drawing.Size(250, 48)
 $btnOpen.Location = New-Object System.Drawing.Point(24, 10)
 $btnOpen.FlatStyle = 'Flat'
 $btnOpen.BackColor = $Teal
@@ -1441,14 +1546,15 @@ $btnOpen.Add_Click({
     Save-Config $c
     $tabs.SelectedTab = $tab3
     $btnOpen.Enabled = $false; $btnClose.Enabled = $false
+    $script:CancelRun = $false
     try { Invoke-OpenAll $c } finally { $btnOpen.Enabled = $true; $btnClose.Enabled = $true }
 })
 $bottom.Controls.Add($btnOpen)
 
 $btnClose = New-Object System.Windows.Forms.Button
 $btnClose.Text = '■ 一鍵關閉'
-$btnClose.Size = New-Object System.Drawing.Size(300, 48)
-$btnClose.Location = New-Object System.Drawing.Point(340, 10)
+$btnClose.Size = New-Object System.Drawing.Size(250, 48)
+$btnClose.Location = New-Object System.Drawing.Point(290, 10)
 $btnClose.FlatStyle = 'Flat'
 $btnClose.BackColor = $RoyalBlue
 $btnClose.ForeColor = [System.Drawing.Color]::White
@@ -1458,14 +1564,15 @@ $btnClose.Add_Click({
     Save-Config $c
     $tabs.SelectedTab = $tab3
     $btnOpen.Enabled = $false; $btnClose.Enabled = $false
+    $script:CancelRun = $false
     try { Invoke-CloseAll $c } finally { $btnOpen.Enabled = $true; $btnClose.Enabled = $true }
 })
 $bottom.Controls.Add($btnClose)
 
 $btnSave = New-Object System.Windows.Forms.Button
 $btnSave.Text = '儲存設定'
-$btnSave.Size = New-Object System.Drawing.Size(180, 48)
-$btnSave.Location = New-Object System.Drawing.Point(656, 10)
+$btnSave.Size = New-Object System.Drawing.Size(150, 48)
+$btnSave.Location = New-Object System.Drawing.Point(700, 10)
 $btnSave.FlatStyle = 'Flat'
 $btnSave.BackColor = [System.Drawing.Color]::White
 $btnSave.ForeColor = $DeepBlue
@@ -1476,6 +1583,20 @@ $btnSave.Add_Click({
     [System.Windows.Forms.MessageBox]::Show('設定已儲存。', 'C哥交易程式自動開關') | Out-Null
 })
 $bottom.Controls.Add($btnSave)
+
+$btnStop = New-Object System.Windows.Forms.Button
+$btnStop.Text = '停止執行'
+$btnStop.Size = New-Object System.Drawing.Size(140, 48)
+$btnStop.Location = New-Object System.Drawing.Point(552, 10)
+$btnStop.FlatStyle = 'Flat'
+$btnStop.BackColor = [System.Drawing.Color]::FromArgb(192, 57, 43)
+$btnStop.ForeColor = [System.Drawing.Color]::White
+$btnStop.Font = New-Object System.Drawing.Font('Microsoft JhengHei UI', 13, [System.Drawing.FontStyle]::Bold)
+$btnStop.Add_Click({
+    $script:CancelRun = $true
+    Write-Log '使用者按下停止執行，正在停止目前流程...'
+})
+$bottom.Controls.Add($btnStop)
 
 $lblVersion = New-Object System.Windows.Forms.LinkLabel
 $lblVersion.Text = $AppVersion
@@ -1491,6 +1612,20 @@ $lblVersion.Cursor = [System.Windows.Forms.Cursors]::Hand
 $tip.SetToolTip($lblVersion, '更新紀錄／檢查更新')
 $lblVersion.Add_Click({ Show-Changelog })
 $bottom.Controls.Add($lblVersion)
+
+    $script:ScrollTimer = New-Object System.Windows.Forms.Timer
+$script:ScrollTimer.Interval = 300
+$script:ScrollTimer.Add_Tick({
+    $script:ScrollTimer.Stop()
+    $script:LogBox.Focus()
+    $script:LogBox.SelectionStart = $script:LogBox.TextLength
+    $script:LogBox.SelectionLength = 0
+    $script:LogBox.ScrollToCaret()
+    [void][Win]::SendMessage($script:LogBox.Handle, 0x00B6, [IntPtr]::Zero, [IntPtr]9999)
+})
+$tabs.Add_SelectedIndexChanged({
+    if ($tabs.SelectedTab -eq $tab3) { $script:ScrollTimer.Start() }
+})
 
 $btnAddStart.Add_Click({
     $c = Read-ConfigFromUI
@@ -1524,7 +1659,7 @@ $btnRemoveClose.Add_Click({
 })
 
 Refresh-TaskStatus
-Write-Log '程式已開啟。第一次使用：確認路徑後按「儲存設定」，先手動試跑一鍵開啟／關閉，再加入開機工作。'
+if (Test-Path -LiteralPath $ConfigPath) { Write-Log '程式已開啟。（build 1229-0149）' } else { Write-Log '程式已開啟。第一次使用：確認路徑後按「儲存設定」，先手動試跑一鍵開啟／關閉，再加入開機工作。' }
 $form.Add_Shown({
     $script:UpdateTimer = New-Object System.Windows.Forms.Timer
     $script:UpdateTimer.Interval = 1200

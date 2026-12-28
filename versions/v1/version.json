@@ -1,12 +1,12 @@
 {
   "version": "v1",
   "versionNum": 1,
-  "date": "2026-12-28",
-  "basePath": "versions/v1",
+  "date": "2026-12-29",
+  "notes": "正式版 v1：開啟／關閉邏輯定版",
   "files": [
     {
       "name": "TradingAutoSwitch.ps1",
-      "sha256": "171cab0e5af24dd7bdd9a2a68a17d44c5378c6661613e571903b8676e4585f10"
+      "sha256": "92f38ba312cf92679e5bcf7348f3585cbdf711f9b8d829fcd16bc9fd8e185fbd"
     },
     {
       "name": "Start.bat",
@@ -29,19 +29,22 @@
       "sha256": "28b49091b2352dd9ac9a7a1f25cc7cc1d28305ec0df833eae037264e981e25d4"
     },
     {
+      "name": "CHANGELOG.txt",
+      "sha256": "e6068c91eec1fd87198b7ae3920cec18316c4aecd48aecbafb96b0364da4024e"
+    },
+    {
       "name": "使用說明書.pdf",
-      "b64": "manual.pdf.b64",
-      "sha256": "4ccde4557565afce874c7e6c6ba68bb0fbe2990d3ab0687aeaf0ae8a57543bab"
+      "sha256": "f68c3341929592487b820c7d52df8329e9b919f844e14189d01fa8177c408343",
+      "b64": "manual.pdf.b64"
     }
   ],
   "history": [
     {
       "version": "v1",
       "versionNum": 1,
-      "date": "2026-12-28",
-      "notes": [
-        "正式版 v1：開啟／關閉邏輯定版"
-      ]
+      "date": "2026-12-29",
+      "notes": "正式版 v1：開啟／關閉邏輯定版"
     }
-  ]
+  ],
+  "basePath": "versions/v1"
 }
