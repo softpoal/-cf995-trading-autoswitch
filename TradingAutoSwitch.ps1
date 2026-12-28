@@ -767,31 +767,18 @@ Add-HeaderIcon 'icon_fb.png' 842 'https://www.facebook.com/cf995cf995' 'Facebook
 Add-HeaderIcon 'icon_line.png' 896 'https://lin.ee/RhE1c5C' '@cf995'
 
 # ---------- 版本與更新（v1 起，GitHub 公開 repo 提供 version.json 與更新檔） ----------
-$AppVersion = 'v4'
-$AppVersionNum = 4
+$AppVersion = 'v2'
+$AppVersionNum = 2
 $UpdateBase = 'https://raw.githubusercontent.com/softpoal/-cf995-trading-autoswitch/main'
 $script:RemoteInfo = $null
 $EmbeddedChangelog = @(
-    'v4　2026-12-28（目前使用中）',
-    '・更新紀錄畫面完整顯示，不再被截掉',
+    'v2　2026-12-28',
+    '・更新紀錄視窗可拉大，內容與按鈕相對位置自動調整',
     '・可選取版本更新／返回指定版本',
     '・備份資料夾註明版本',
     '',
-    'v3　2026-12-28（目前使用中）',
-    '・更新紀錄新增「返回上一版」一鍵還原',
-    '・更新紀錄按鈕改靠左排列，不再被視窗遮住',
-    '',
-    'v2　2026-12-28（目前使用中）',
-    '・第一次執行自動在桌面建立捷徑，圖示使用商標電腦圖示',
-    '・安裝（產生執行檔）完成後視窗自動關閉，顯示安裝完成訊息',
-    '・桌面捷徑改指向執行檔，圖示正確顯示',
-    '・每次開啟自動檢查更新，有新版本會跳提示',
-    '',
     'v1　2026-12-28',
-    '・正式版 v1：開啟／關閉邏輯定版',
-    '・Touchance 改用官方 StopTCore 關閉，保留確定視窗雙重驗證',
-    '・頁首新增官網／Facebook／LINE 連結圖示，滑鼠移過去半浮提示',
-    '・右下角顯示版本，點開可看更新紀錄、檢查更新、一鍵更新'
+    '・正式版 v1：開啟／關閉邏輯定版'
 )
 
 function Get-RemoteVersionInfo {
@@ -867,6 +854,8 @@ function Show-Changelog {
     $dlg = New-Object System.Windows.Forms.Form
     $dlg.Text = '更新紀錄'
     $dlg.ClientSize = New-Object System.Drawing.Size(644, 560)
+    $dlg.FormBorderStyle = 'Sizable'
+    $dlg.MinimumSize = New-Object System.Drawing.Size(560, 520)
     $dlg.StartPosition = 'CenterParent'
     $dlg.BackColor = $LightBg
     $dlg.Font = New-Object System.Drawing.Font('Microsoft JhengHei UI', 10)
@@ -881,6 +870,7 @@ function Show-Changelog {
     $hv = New-Object System.Windows.Forms.Label
     $hv.Text = '目前版本 ' + $AppVersion; $hv.ForeColor = [System.Drawing.Color]::FromArgb(120, 220, 200)
     $hv.Location = New-Object System.Drawing.Point(500, 16); $hv.AutoSize = $true
+    $hv.Anchor = [System.Windows.Forms.AnchorStyles]::Top -bor [System.Windows.Forms.AnchorStyles]::Right
     $head.Controls.Add($hv)
     $box = New-Object System.Windows.Forms.TextBox
     $box.Multiline = $true; $box.ReadOnly = $true
@@ -889,22 +879,26 @@ function Show-Changelog {
     $box.Font = New-Object System.Drawing.Font('Microsoft JhengHei UI', 11)
     $box.Location = New-Object System.Drawing.Point(20, 68)
     $box.Size = New-Object System.Drawing.Size(604, 330)
+    $box.Anchor = [System.Windows.Forms.AnchorStyles]::Top -bor [System.Windows.Forms.AnchorStyles]::Bottom -bor [System.Windows.Forms.AnchorStyles]::Left -bor [System.Windows.Forms.AnchorStyles]::Right
     $box.Text = ($EmbeddedChangelog -join "`r`n")
     $dlg.Controls.Add($box)
     $status = New-Object System.Windows.Forms.Label
     $status.Location = New-Object System.Drawing.Point(260, 440)
     $status.Size = New-Object System.Drawing.Size(604, 24)
     $status.ForeColor = $RoyalBlue
+    $status.Anchor = [System.Windows.Forms.AnchorStyles]::Bottom -bor [System.Windows.Forms.AnchorStyles]::Left
     $dlg.Controls.Add($status)
     $lblVerSel = New-Object System.Windows.Forms.Label
     $lblVerSel.Text = '選取版本：'
     $lblVerSel.Location = New-Object System.Drawing.Point(20, 440)
     $lblVerSel.AutoSize = $true
+    $lblVerSel.Anchor = [System.Windows.Forms.AnchorStyles]::Bottom -bor [System.Windows.Forms.AnchorStyles]::Left
     $dlg.Controls.Add($lblVerSel)
     $cmbVersion = New-Object System.Windows.Forms.ComboBox
     $cmbVersion.DropDownStyle = 'DropDownList'
     $cmbVersion.Location = New-Object System.Drawing.Point(100, 436)
     $cmbVersion.Size = New-Object System.Drawing.Size(140, 28)
+    $cmbVersion.Anchor = [System.Windows.Forms.AnchorStyles]::Bottom -bor [System.Windows.Forms.AnchorStyles]::Left
     $dlg.Controls.Add($cmbVersion)
     $btnCheck = New-Object System.Windows.Forms.Button
     $btnCheck.Text = '檢查更新'
@@ -912,6 +906,7 @@ function Show-Changelog {
     $btnCheck.Location = New-Object System.Drawing.Point(20, 466)
     $btnCheck.FlatStyle = 'Flat'; $btnCheck.BackColor = [System.Drawing.Color]::White; $btnCheck.ForeColor = $DeepBlue
     $btnCheck.Font = New-Object System.Drawing.Font('Microsoft JhengHei UI', 12, [System.Drawing.FontStyle]::Bold)
+    $btnCheck.Anchor = [System.Windows.Forms.AnchorStyles]::Bottom -bor [System.Windows.Forms.AnchorStyles]::Left
     $dlg.Controls.Add($btnCheck)
     $btnUpdate = New-Object System.Windows.Forms.Button
     $btnUpdate.Text = '一鍵更新'
@@ -920,6 +915,7 @@ function Show-Changelog {
     $btnUpdate.FlatStyle = 'Flat'; $btnUpdate.BackColor = $Teal; $btnUpdate.ForeColor = [System.Drawing.Color]::White
     $btnUpdate.Font = New-Object System.Drawing.Font('Microsoft JhengHei UI', 12, [System.Drawing.FontStyle]::Bold)
     $btnUpdate.Enabled = $false
+    $btnUpdate.Anchor = [System.Windows.Forms.AnchorStyles]::Bottom -bor [System.Windows.Forms.AnchorStyles]::Left
     $dlg.Controls.Add($btnUpdate)
     $btnRollback = New-Object System.Windows.Forms.Button
     $btnRollback.Text = '返回上一版'
@@ -927,6 +923,7 @@ function Show-Changelog {
     $btnRollback.Location = New-Object System.Drawing.Point(340, 466)
     $btnRollback.FlatStyle = 'Flat'; $btnRollback.BackColor = [System.Drawing.Color]::White; $btnRollback.ForeColor = $DeepBlue
     $btnRollback.Font = New-Object System.Drawing.Font('Microsoft JhengHei UI', 12, [System.Drawing.FontStyle]::Bold)
+    $btnRollback.Anchor = [System.Windows.Forms.AnchorStyles]::Bottom -bor [System.Windows.Forms.AnchorStyles]::Left
     $dlg.Controls.Add($btnRollback)
     $btnRollback.Add_Click({
         $backups = @(Get-ChildItem -LiteralPath $AppDir -Directory -Filter 'backup_*' -ErrorAction SilentlyContinue | Sort-Object Name -Descending)
