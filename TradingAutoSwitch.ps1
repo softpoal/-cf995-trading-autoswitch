@@ -798,13 +798,15 @@ function Get-FileSha256([string]$path) {
 }
 
 function Invoke-OneClickUpdate($info, $statusLabel) {
-    $tmpDir = Join-Path $AppDir 'update_tmp'
+    $tmpDir = Join-Path $AppDir ('update_tmp_' + (Get-Date -Format 'yyyyMMddHHmmss'))
     if (Test-Path -LiteralPath $tmpDir) { Remove-Item -LiteralPath $tmpDir -Recurse -Force }
     [void](New-Item -ItemType Directory -Path $tmpDir)
     try { [Net.ServicePointManager]::SecurityProtocol = [Enum]::ToObject([Net.SecurityProtocolType], 3072) } catch {}
     $wc = New-Object System.Net.WebClient
     $wc.Headers.Add('User-Agent', 'CF995-TradingAutoSwitch')
-    Write-Log ('開始下載更新 ' + $info.version)
+    $dlBase = $UpdateBase
+    if ($info.basePath) { $dlBase = $UpdateBase + '/' + $info.basePath }
+    Write-Log ('開始下載更新 ' + $info.version + '，來源 ' + $dlBase)
     foreach ($f in @($info.files)) {
         Write-Log ('下載更新檔：' + $f.name)
         $statusLabel.Text = '下載中：' + $f.name
@@ -934,7 +936,7 @@ function Show-Changelog {
         $backupDir = $backups[0].FullName
         $r = [System.Windows.Forms.MessageBox]::Show(('確定返回上一版？將還原備份 ' + $backups[0].Name + '，設定保留，程式會自動重開。'), '返回上一版', 'YesNo')
         if ($r -ne 'Yes') { return }
-        $tmpDir = Join-Path $AppDir 'update_tmp'
+        $tmpDir = Join-Path $AppDir ('update_tmp_' + (Get-Date -Format 'yyyyMMddHHmmss'))
         if (Test-Path -LiteralPath $tmpDir) { Remove-Item -LiteralPath $tmpDir -Recurse -Force }
         [void](New-Item -ItemType Directory -Path $tmpDir)
         foreach ($file in (Get-ChildItem -LiteralPath $backupDir -File)) {
