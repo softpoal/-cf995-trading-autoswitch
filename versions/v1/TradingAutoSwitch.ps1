@@ -818,8 +818,13 @@ function Invoke-OneClickUpdate($info, $statusLabel) {
         } else {
             $wc.DownloadFile($dlBase + '/' + $f.name + '?t=' + (Get-Date -Format 'yyyyMMddHHmmss'), $dest)
         }
-        if ((Get-FileSha256 $dest) -ne ([string]$f.sha256).ToLower()) {
-            throw ('檔案校驗失敗：' + $f.name)
+        $tryCount = 0
+        while ((Get-FileSha256 $dest) -ne ([string]$f.sha256).ToLower()) {
+            $tryCount++
+            if ($tryCount -gt 3) { throw ('檔案校驗失敗：' + $f.name) }
+            Write-Log ('校驗不符，重新下載：' + $f.name)
+            Start-Sleep -Seconds 5
+            $wc.DownloadFile($dlBase + '/' + $f.name + '?t=' + (Get-Date -Format 'yyyyMMddHHmmss'), $dest)
         }
         Write-Log ('更新檔下載完成：' + $f.name)
     }
