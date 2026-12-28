@@ -51,11 +51,7 @@
       "versionNum": 1,
       "date": "2026-12-28",
       "notes": [
-        "正式版 v1：開啟／關閉邏輯定版",
-        "Touchance 改用官方 StopTCore 關閉，保留確定視窗雙重驗證",
-        "頁首新增官網／Facebook／LINE 連結圖示，滑鼠移過去半浮提示",
-        "右下角顯示版本，點開可看更新紀錄、檢查更新、一鍵更新",
-        "附 BuildExe.bat，可產生執行檔 TradingAutoSwitch.exe"
+        "正式版 v1：開啟／關閉邏輯定版"
       ]
     }
   ]
