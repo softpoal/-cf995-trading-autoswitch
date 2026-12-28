@@ -767,11 +767,15 @@ Add-HeaderIcon 'icon_fb.png' 842 'https://www.facebook.com/cf995cf995' 'Facebook
 Add-HeaderIcon 'icon_line.png' 896 'https://lin.ee/RhE1c5C' '@cf995'
 
 # ---------- 版本與更新（v1 起，GitHub 公開 repo 提供 version.json 與更新檔） ----------
-$AppVersion = 'v2'
-$AppVersionNum = 2
+$AppVersion = 'v3'
+$AppVersionNum = 3
 $UpdateBase = 'https://raw.githubusercontent.com/softpoal/-cf995-trading-autoswitch/main'
 $script:RemoteInfo = $null
 $EmbeddedChangelog = @(
+    'v3　2026-12-28（目前使用中）',
+    '・更新紀錄新增「返回上一版」一鍵還原',
+    '・更新紀錄按鈕改靠左排列，不再被視窗遮住',
+    '',
     'v2　2026-12-28（目前使用中）',
     '・第一次執行自動在桌面建立捷徑，圖示使用商標電腦圖示',
     '・安裝（產生執行檔）完成後視窗自動關閉，顯示安裝完成訊息',
@@ -890,18 +894,64 @@ function Show-Changelog {
     $btnCheck = New-Object System.Windows.Forms.Button
     $btnCheck.Text = '檢查更新'
     $btnCheck.Size = New-Object System.Drawing.Size(150, 42)
-    $btnCheck.Location = New-Object System.Drawing.Point(314, 466)
+    $btnCheck.Location = New-Object System.Drawing.Point(20, 466)
     $btnCheck.FlatStyle = 'Flat'; $btnCheck.BackColor = [System.Drawing.Color]::White; $btnCheck.ForeColor = $DeepBlue
     $btnCheck.Font = New-Object System.Drawing.Font('Microsoft JhengHei UI', 12, [System.Drawing.FontStyle]::Bold)
     $dlg.Controls.Add($btnCheck)
     $btnUpdate = New-Object System.Windows.Forms.Button
     $btnUpdate.Text = '一鍵更新'
     $btnUpdate.Size = New-Object System.Drawing.Size(150, 42)
-    $btnUpdate.Location = New-Object System.Drawing.Point(474, 466)
+    $btnUpdate.Location = New-Object System.Drawing.Point(180, 466)
     $btnUpdate.FlatStyle = 'Flat'; $btnUpdate.BackColor = $Teal; $btnUpdate.ForeColor = [System.Drawing.Color]::White
     $btnUpdate.Font = New-Object System.Drawing.Font('Microsoft JhengHei UI', 12, [System.Drawing.FontStyle]::Bold)
     $btnUpdate.Enabled = $false
     $dlg.Controls.Add($btnUpdate)
+    $btnRollback = New-Object System.Windows.Forms.Button
+    $btnRollback.Text = '返回上一版'
+    $btnRollback.Size = New-Object System.Drawing.Size(150, 42)
+    $btnRollback.Location = New-Object System.Drawing.Point(340, 466)
+    $btnRollback.FlatStyle = 'Flat'; $btnRollback.BackColor = [System.Drawing.Color]::White; $btnRollback.ForeColor = $DeepBlue
+    $btnRollback.Font = New-Object System.Drawing.Font('Microsoft JhengHei UI', 12, [System.Drawing.FontStyle]::Bold)
+    $dlg.Controls.Add($btnRollback)
+    $btnRollback.Add_Click({
+        $backups = @(Get-ChildItem -LiteralPath $AppDir -Directory -Filter 'backup_*' -ErrorAction SilentlyContinue | Sort-Object Name -Descending)
+        if ($backups.Count -eq 0) {
+            $status.Text = '沒有上一版備份，無法返回。'
+            return
+        }
+        $backupDir = $backups[0].FullName
+        $r = [System.Windows.Forms.MessageBox]::Show(('確定返回上一版？將還原備份 ' + $backups[0].Name + '，設定保留，程式會自動重開。'), '返回上一版', 'YesNo')
+        if ($r -ne 'Yes') { return }
+        $tmpDir = Join-Path $AppDir 'update_tmp'
+        if (Test-Path -LiteralPath $tmpDir) { Remove-Item -LiteralPath $tmpDir -Recurse -Force }
+        [void](New-Item -ItemType Directory -Path $tmpDir)
+        foreach ($file in (Get-ChildItem -LiteralPath $backupDir -File)) {
+            Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $tmpDir $file.Name) -Force
+        }
+        $applyPath = Join-Path $tmpDir 'apply_update.ps1'
+        $applyLines = @(
+            'param([int]$WaitPid, [string]$AppDir, [string]$TmpDir)',
+            'try { Wait-Process -Id $WaitPid -Timeout 5 -ErrorAction SilentlyContinue } catch {}',
+            'try { Stop-Process -Id $WaitPid -Force -ErrorAction SilentlyContinue } catch {}',
+            'Start-Sleep -Seconds 1',
+            'foreach ($file in (Get-ChildItem -LiteralPath $TmpDir)) {',
+            '    if ($file.Name -eq ''apply_update.ps1'') { continue }',
+            '    Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $AppDir $file.Name) -Force',
+            '}',
+            '$ps = Join-Path $env:SystemRoot ''System32\WindowsPowerShell\v1.0\powershell.exe''',
+            '$scriptPath = Join-Path $AppDir ''TradingAutoSwitch.ps1''',
+            'Start-Process -FilePath $ps -ArgumentList (''-STA -ExecutionPolicy Bypass -WindowStyle Hidden -File "'' + $scriptPath + ''" -Mode GUI'') -WorkingDirectory $AppDir',
+            'Remove-Item -LiteralPath $TmpDir -Recurse -Force -ErrorAction SilentlyContinue'
+        )
+        [System.IO.File]::WriteAllLines($applyPath, $applyLines, (New-Object System.Text.UTF8Encoding($true)))
+        $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+        $applyArgs = '-STA -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $applyPath + '" -WaitPid ' + $PID + ' -AppDir "' + $AppDir + '" -TmpDir "' + $tmpDir + '"'
+        Start-Process -FilePath $psExe -ArgumentList $applyArgs -WorkingDirectory $AppDir -WindowStyle Hidden
+        Write-Log ('返回上一版，還原備份 ' + $backupDir)
+        $dlg.Close()
+        $form.Close()
+        [System.Environment]::Exit(0)
+    })
     $btnCheck.Add_Click({
         $status.Text = '檢查中...'
         [System.Windows.Forms.Application]::DoEvents()
