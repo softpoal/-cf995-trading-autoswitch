@@ -193,8 +193,14 @@ function Ensure-DesktopShortcut {
         $lnk = Join-Path $desktop 'C哥交易程式自動開關.lnk'
         $ws = New-Object -ComObject WScript.Shell
         $sc = $ws.CreateShortcut($lnk)
-        $sc.TargetPath = Join-Path $env:SystemRoot 'System32\schtasks.exe'
-        $sc.Arguments = '/Run /TN "' + $TaskGui + '"'
+        $exePath = Join-Path $AppDir 'TradingAutoSwitch.exe'
+        if (Test-Path -LiteralPath $exePath) {
+            $sc.TargetPath = $exePath
+            $sc.Arguments = ''
+        } else {
+            $sc.TargetPath = Join-Path $env:SystemRoot 'System32\schtasks.exe'
+            $sc.Arguments = '/Run /TN "' + $TaskGui + '"'
+        }
         $sc.WorkingDirectory = $AppDir
         $sc.IconLocation = (Join-Path $AppDir 'app.ico') + ',0'
         $sc.Description = 'C哥的程式交易 - 交易程式自動開關'
@@ -759,12 +765,17 @@ Add-HeaderIcon 'icon_fb.png' 842 'https://www.facebook.com/cf995cf995' 'Facebook
 Add-HeaderIcon 'icon_line.png' 896 'https://lin.ee/RhE1c5C' '@cf995'
 
 # ---------- 版本與更新（v1 起，GitHub 公開 repo 提供 version.json 與更新檔） ----------
-$AppVersion = 'v1'
-$AppVersionNum = 1
+$AppVersion = 'v2'
+$AppVersionNum = 2
 $UpdateBase = 'https://raw.githubusercontent.com/softpoal/-cf995-trading-autoswitch/main'
 $script:RemoteInfo = $null
 $EmbeddedChangelog = @(
-    'v1　2026-12-28（目前使用中）',
+    'v2　2026-12-28（目前使用中）',
+    '・第一次執行自動在桌面建立捷徑，圖示使用商標電腦圖示',
+    '・安裝（產生執行檔）完成後視窗自動關閉，顯示安裝完成訊息',
+    '・桌面捷徑改指向執行檔，圖示正確顯示',
+    '',
+    'v1　2026-12-28',
     '・正式版 v1：開啟／關閉邏輯定版',
     '・Touchance 改用官方 StopTCore 關閉，保留確定視窗雙重驗證',
     '・頁首新增官網／Facebook／LINE 連結圖示，滑鼠移過去半浮提示',

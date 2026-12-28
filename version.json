@@ -1,18 +1,16 @@
 {
-  "version": "v1",
-  "versionNum": 1,
+  "version": "v2",
+  "versionNum": 2,
   "date": "2026-12-28",
   "notes": [
-    "正式版 v1：開啟／關閉邏輯定版",
-    "Touchance 改用官方 StopTCore 關閉，保留確定視窗雙重驗證",
-    "頁首新增官網／Facebook／LINE 連結圖示，滑鼠移過去半浮提示",
-    "右下角顯示版本，點開可看更新紀錄、檢查更新、一鍵更新",
-    "附 BuildExe.bat，可產生執行檔 TradingAutoSwitch.exe"
+    "第一次執行自動在桌面建立捷徑，圖示使用商標電腦圖示",
+    "安裝（產生執行檔）完成後視窗自動關閉，顯示安裝完成訊息",
+    "桌面捷徑改指向執行檔，圖示正確顯示"
   ],
   "files": [
     {
       "name": "TradingAutoSwitch.ps1",
-      "sha256": "f8c32587228d963d9f3f4cc8c1d1c1d71316d3cf7ccaf0dacc39eed6b715aeee"
+      "sha256": "4c4e3ee12275bdc4746b7f592943afefd5b529407b5d5addaa556ecceca22826"
     },
     {
       "name": "Start.bat",
@@ -32,7 +30,7 @@
     },
     {
       "name": "BuildExe.bat",
-      "sha256": "81f1262a130a5d955081b51bfed141527f7c7895100755c23c6f7b8850f8cff0"
+      "sha256": "90c8ada8400cbfd0e474c99cc9ab43b5c00d66561012013e4d79ca8b6552f593"
     },
     {
       "name": "logo.png",
@@ -61,6 +59,16 @@
     }
   ],
   "history": [
+    {
+      "version": "v2",
+      "versionNum": 2,
+      "date": "2026-12-28",
+      "notes": [
+        "第一次執行自動在桌面建立捷徑，圖示使用商標電腦圖示",
+        "安裝（產生執行檔）完成後視窗自動關閉，顯示安裝完成訊息",
+        "桌面捷徑改指向執行檔，圖示正確顯示"
+      ]
+    },
     {
       "version": "v1",
       "versionNum": 1,
