@@ -3,14 +3,15 @@
   "versionNum": 5,
   "date": "2026-12-28",
   "notes": [
-    "定時開啟改為固定時間：預設週一～週五 08:20",
-    "新增使用說明書 PDF（圖文說明）",
+    "定時開啟固定時間：預設週一～週五 08:20",
+    "定時關閉預設：星期六 13:00",
+    "新增使用說明書 PDF",
     "設定頁面加上捲軸"
   ],
   "files": [
     {
       "name": "TradingAutoSwitch.ps1",
-      "sha256": "8ee99ae145b03ffc5bcef02b038d7ac9616978a6ce1ca15b17198a6f09fee364"
+      "sha256": "b818de800f91187cec0a6ab8d244fc85ad6562bd9ad23f86c25eea61aa8dd27e"
     },
     {
       "name": "Start.bat",
@@ -35,7 +36,7 @@
     {
       "name": "manual.pdf",
       "b64": "manual.pdf.b64",
-      "sha256": "0cbec1a525cfd81fcd788bee652d84710a6f83cf4c321a4788bbfeeb41c565c8"
+      "sha256": "4ccde4557565afce874c7e6c6ba68bb0fbe2990d3ab0687aeaf0ae8a57543bab"
     }
   ],
   "history": [
@@ -44,8 +45,9 @@
       "versionNum": 5,
       "date": "2026-12-28",
       "notes": [
-        "定時開啟改為固定時間：預設週一～週五 08:20",
-        "新增使用說明書 PDF（圖文說明）",
+        "定時開啟固定時間：預設週一～週五 08:20",
+        "定時關閉預設：星期六 13:00",
+        "新增使用說明書 PDF",
         "設定頁面加上捲軸"
       ]
     },

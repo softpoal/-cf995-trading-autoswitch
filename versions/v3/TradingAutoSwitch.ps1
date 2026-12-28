@@ -156,8 +156,8 @@ function Get-DefaultConfig {
         startupDelaySec = 60
         openTime = '08:20'
         openDays = '1,2,3,4,5'
-        closeTime = '14:30'
-        closeDays = '1,2,3,4,5,6,0'
+        closeTime = '13:00'
+        closeDays = '6'
         rebootAfterClose = $false
         rebootCountdownSec = 60
         finalWaitSec = 0
@@ -795,7 +795,8 @@ $UpdateBase = 'https://raw.githubusercontent.com/softpoal/-cf995-trading-autoswi
 $script:RemoteInfo = $null
 $EmbeddedChangelog = @(
     'v5　2026-12-28',
-    '・定時開啟改為固定時間：預設週一～週五 08:20',
+    '・定時開啟固定時間：預設週一～週五 08:20',
+    '・定時關閉預設：星期六 13:00',
     '・新增使用說明書 PDF（圖文說明）',
     '・設定頁面加上捲軸，視窗太長可捲動',
     '',
