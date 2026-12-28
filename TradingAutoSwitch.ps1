@@ -1344,10 +1344,10 @@ $btnRemoveClose.Add_Click({
 Refresh-TaskStatus
 Write-Log '程式已開啟。第一次使用：確認路徑後按「儲存設定」，先手動試跑一鍵開啟／關閉，再加入開機工作。'
 $form.Add_Shown({
-    $timer = New-Object System.Windows.Forms.Timer
-    $timer.Interval = 1200
-    $timer.Add_Tick({
-        $timer.Stop()
+    $script:UpdateTimer = New-Object System.Windows.Forms.Timer
+    $script:UpdateTimer.Interval = 1200
+    $script:UpdateTimer.Add_Tick({
+        $script:UpdateTimer.Stop()
         try {
             $info = Get-RemoteVersionInfo
             if ([int]$info.versionNum -gt $AppVersionNum) {
@@ -1359,6 +1359,6 @@ $form.Add_Shown({
             Write-Log ('自動檢查更新失敗：' + $_.Exception.Message)
         }
     })
-    $timer.Start()
+    $script:UpdateTimer.Start()
 })
 [void]$form.ShowDialog()
